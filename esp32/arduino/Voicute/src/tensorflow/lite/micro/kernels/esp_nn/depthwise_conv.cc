@@ -15,6 +15,11 @@ limitations under the License.
 
 
 #define ESP_NN 1  // Arduino: component CMake adds -DESP_NN; force the esp-nn path on
+// A/B regression switch: -DDW_FAST_DILATED=0 routes dilated dw back to the
+// TFLM reference path (old-library behavior) for output comparison.
+#ifndef DW_FAST_DILATED
+#define DW_FAST_DILATED 1
+#endif
 #include "tensorflow/lite/micro/kernels/depthwise_conv.h"
 #include "esp_timer.h"
 #include "tensorflow/lite/kernels/internal/common.h"
@@ -167,7 +172,9 @@ inline void EvalQuantizedPerChannel(TfLiteContext* context, TfLiteNode* node,
                                &output_dims, output_data + i_batch * output_size,
                                &conv_params, &quant_data);
     }
-  } else {
+  }
+#if DW_FAST_DILATED
+  else {
     // dilated (2..8) — fast kernel (d_ok) or reference fallback below
     const RuntimeShape in_sh = tflite::micro::GetTensorShape(input);
     const RuntimeShape filt_sh = tflite::micro::GetTensorShape(filter);
@@ -206,9 +213,26 @@ inline void EvalQuantizedPerChannel(TfLiteContext* context, TfLiteNode* node,
           tflite::micro::GetTensorData<int8_t>(output));
     }
   }
-}
-
+#else
+  // DW_FAST_DILATED == 0: dilated dw always on the TFLM reference path
+  // (old-library behavior, used for A/B output regression).
+  else {
+    reference_integer_ops::DepthwiseConvPerChannel(
+        DepthwiseConvParamsQuantized(params, data.op_data),
+        data.op_data.per_channel_output_multiplier,
+        data.op_data.per_channel_output_shift,
+        tflite::micro::GetTensorShape(input),
+        tflite::micro::GetTensorData<int8_t>(input),
+        tflite::micro::GetTensorShape(filter),
+        tflite::micro::GetTensorData<int8_t>(filter),
+        tflite::micro::GetTensorShape(bias),
+        tflite::micro::GetTensorData<int32_t>(bias),
+        tflite::micro::GetTensorShape(output),
+        tflite::micro::GetTensorData<int8_t>(output));
+  }
 #endif
+}
+#endif /* ESP_NN */
 
 TfLiteStatus Prepare(TfLiteContext* context, TfLiteNode* node) {
   TFLITE_DCHECK(node->user_data != nullptr);
