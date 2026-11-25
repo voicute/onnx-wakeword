@@ -55,6 +55,7 @@
  */
 
 #include <stdio.h>
+#include <esp_log.h>
 #include "../common/esp_nn_filter_sum_esp32s3.h"
 #include "esp_nn_conv_1x1_panel_esp32s3.h"
 #include <espnn/esp_nn_multicore.h>
@@ -331,6 +332,37 @@ static void conv_1x1_panel_mt_worker(void *p)
             j->filter_data, j->bias, j->out_data, j->out_channels,
             j->out_stride, j->out_offset, j->out_shift, j->out_mult,
             j->activation_min, j->activation_max, j->copy_scratch);
+}
+
+/* Position-split job for the small-filter batched 1x1 path: the worker
+ * computes a tail range of spatial positions straight into the output
+ * tensor while the calling core handles the head range. No staging. */
+typedef struct {
+    const int8_t *input;
+    uint16_t wd;
+    uint16_t ht;
+    uint16_t in_ch;
+    int32_t input_offset;
+    const int8_t *filter_data;
+    const int32_t *bias;
+    int8_t *out_data;
+    uint16_t out_ch;
+    int32_t out_offset;
+    const int32_t *out_shift;
+    const int32_t *out_mult;
+    int32_t activation_min;
+    int32_t activation_max;
+    void *scratch;
+} conv_1x1_batched_mt_job_t;
+
+static void conv_1x1_batched_mt_worker(void *p)
+{
+    const conv_1x1_batched_mt_job_t *j = (const conv_1x1_batched_mt_job_t *)p;
+    esp_nn_conv_s8_mult8_1x1_batched_tail(
+            j->input, j->wd, j->ht, j->in_ch, j->input_offset,
+            j->filter_data, j->bias, j->out_data, j->out_ch, j->out_offset,
+            j->out_shift, j->out_mult, j->activation_min, j->activation_max,
+            j->scratch);
 }
 #endif /* ESP_NN_DUAL_CORE_SUPPORTED */
 
@@ -729,6 +761,56 @@ void esp_nn_conv_s8_esp32s3(const data_dims_t *input_dims,
                     required <= preferred_scratch_size) {
                 pointwise_scratch = preferred_scratch_buffer;
             }
+#if ESP_NN_DUAL_CORE_SUPPORTED
+            /* Dual-core seam for the small-filter batched pointwise path.
+             * Split by SPATIAL positions, not output channels: each core
+             * computes whole NHWC output rows for a disjoint position range
+             * straight into the output tensor — no staging, no scatter,
+             * bit-identical (disjoint outputs, same kernel). The split is
+             * mult8-aligned to match the asm's 8-position vector groups;
+             * batched_tail pads any remainder internally. */
+            if (esp_nn_dual_core_active() && spatial_size >= 16) {
+                const int split = (spatial_size / 2) & ~7;
+                const size_t mt_need =
+                        (size_t)(24 * channels + 8 * out_channels + 64);
+                uint8_t *wscr = (uint8_t *)esp_nn_dual_core_scratch(mt_need);
+                if (split >= 8 && split < spatial_size && wscr != NULL) {
+                    conv_1x1_batched_mt_job_t job = {
+                        .input = input + (size_t)split * channels,
+                        .wd = (uint16_t)(spatial_size - split), .ht = 1,
+                        .in_ch = (uint16_t)channels,
+                        .input_offset = input_offset,
+                        .filter_data = filter_data, .bias = bias,
+                        .out_data = out_data + (size_t)split * out_channels,
+                        .out_ch = (uint16_t)out_channels,
+                        .out_offset = out_offset, .out_shift = out_shift,
+                        .out_mult = out_mult,
+                        .activation_min = activation_min,
+                        .activation_max = activation_max,
+                        .scratch = wscr,
+                    };
+                    if (esp_nn_dual_core_run(conv_1x1_batched_mt_worker, &job)) {
+                        {
+                            static int fire_n = 0;
+                            if (fire_n < 16) {
+                                fire_n++;
+                                ESP_LOGI("1x1diag", "seam FIRE oc=%d in_ch=%d split=%d",
+                                         out_channels, channels, split);
+                            }
+                        }
+                        esp_nn_conv_s8_mult8_1x1_batched_tail(
+                                input, (uint16_t)split, 1, channels, input_offset,
+                                filter_data, bias, out_data, out_channels,
+                                out_offset, out_shift, out_mult,
+                                activation_min, activation_max,
+                                pointwise_scratch);
+                        esp_nn_dual_core_wait();
+                        return;
+                    }
+                    /* worker declined: fall through to single-core below */
+                }
+            }
+#endif /* ESP_NN_DUAL_CORE_SUPPORTED */
             /* Full asm path — requires mult8 channels + 8-byte aligned filter */
             esp_nn_conv_s8_mult8_1x1_batched_tail(
                     input, input_wd, input_ht, channels, input_offset,

@@ -33,8 +33,15 @@ static int   prob_idx[MAX_WAKE_WORDS];
 
 // ---- Init ----
 #include "esp_heap_caps.h"
+#include <espnn/esp_nn_multicore.h>
+
 void recognizer_start(const recognizer_config_t *cfg) {
     g_cfg = *cfg;
+#if defined(ESP_NN_DUAL_CORE_SUPPORTED) && ESP_NN_DUAL_CORE_SUPPORTED
+    // esp-nn dual-core kernel splitting (bit-identical); opt-in before model load
+    esp_nn_dual_core_enable();
+#endif
+    memset(&g_registry, 0, sizeof(g_registry));
     memset(&g_registry, 0, sizeof(g_registry));
 
 #if CONFIG_NN_SKIP_NUDGE

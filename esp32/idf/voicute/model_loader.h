@@ -28,7 +28,11 @@ extern "C" {
 #define MAX_WAKE_WORDS 3
 // Multi-keyword mt150 test build: AllocateTensors measured 58540 bytes used,
 // so the 64KB arena still fits (keep internal SRAM — PSRAM arena slows Invoke).
-#define TFLITE_ARENA_SIZE (64 * 1024)
+// w1.5 backbone (51K params) needs 68400B — default bumped to 96KB; apps may
+// override via build flags if they need the RAM back.
+#ifndef TFLITE_ARENA_SIZE
+#define TFLITE_ARENA_SIZE (96 * 1024)
+#endif
 
 typedef struct {
     char     wake_word[32];          // 唤醒词文本

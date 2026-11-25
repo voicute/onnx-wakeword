@@ -285,6 +285,7 @@ void recognizer_run_frame(const int16_t *pcm, float rms, int64_t now_ms) {
         g_last_invoke_ms = (t_invoke_end - t_invoke_start) / 1000.0f;
         if (st != kTfLiteOk) { ESP_LOGE(TAG, "Invoke fail st=%d", (int)st); continue; }
 
+
 #if KWS_PROFILE
         static int profile_count = 0;
         if (++profile_count % KWS_PROFILE_EVERY == 0) {

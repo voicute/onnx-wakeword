@@ -1,6 +1,7 @@
 #include "Voicute.h"
 #include "kws/kws_postprocess.h"
 #include "esp_timer.h"
+#include <esp_heap_caps.h>
 
 // esp_timer_get_time(): int64 µs, no wraparound (millis() wraps at 49 days).
 // Available in the arduino-esp32 core — it is IDF underneath.
@@ -48,6 +49,21 @@ bool Voicute::init(const char* basePath, const uint8_t* embeddedModel,
                       size_t embeddedLen, const char* wakeWord,
                       kws_postprocess_fn postprocess, const Config& cfg) {
     m_cfg = cfg;
+    // Rolling window + contiguous scratch for the SDK call.
+    // Allocate FIRST (before recognizer_start): large clean-heap blocks here
+    // avoid the fragmentation a big model copy would cause later.
+    delete[] m_hist; delete[] m_frame;
+    Serial.printf("[Voicute] pre-new internal free=%u largest=%u need=%u x2\n",
+                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL),
+                  (unsigned)(MEL_AUDIO_LEN * sizeof(int16_t)));
+    m_hist  = new int16_t[MEL_AUDIO_LEN];
+    m_frame = new int16_t[MEL_AUDIO_LEN];
+    if (!m_hist || !m_frame) { Serial.println("[Voicute] OOM"); return false; }
+    memset(m_hist, 0, MEL_AUDIO_LEN * sizeof(int16_t));
+    m_wr = m_total = 0;
+    m_sinceInfer = 0;
+    m_ready = true;
     recognizer_config_t rc = {};
     if (basePath) strncpy(rc.model_path, basePath, sizeof(rc.model_path) - 1);
     rc.threshold   = cfg.threshold;
@@ -67,11 +83,6 @@ bool Voicute::init(const char* basePath, const uint8_t* embeddedModel,
         return false;
     }
 
-    // Rolling window + contiguous scratch for the SDK call
-    delete[] m_hist; delete[] m_frame;
-    m_hist  = new int16_t[MEL_AUDIO_LEN];
-    m_frame = new int16_t[MEL_AUDIO_LEN];
-    if (!m_hist || !m_frame) { Serial.println("[Voicute] OOM"); return false; }
     memset(m_hist, 0, MEL_AUDIO_LEN * sizeof(int16_t));
     m_wr = m_total = 0;
     m_sinceInfer = 0;

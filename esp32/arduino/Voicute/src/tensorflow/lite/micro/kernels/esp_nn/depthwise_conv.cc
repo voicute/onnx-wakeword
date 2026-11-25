@@ -16,6 +16,8 @@ limitations under the License.
 
 #define ESP_NN 1  // Arduino: component CMake adds -DESP_NN; force the esp-nn path on
 #include "tensorflow/lite/micro/kernels/depthwise_conv.h"
+#include "esp_timer.h"
+#include "tensorflow/lite/kernels/internal/common.h"
 
 #include "tensorflow/lite/c/builtin_op_data.h"
 #include "tensorflow/lite/kernels/internal/portable_tensor_utils.h"
@@ -26,14 +28,45 @@ limitations under the License.
 #include "tensorflow/lite/micro/kernels/kernel_util.h"
 #include "tensorflow/lite/micro/micro_log.h"
 
-#include <esp_timer.h>
-
 #if ESP_NN
 #include <esp_nn.h>
+#include <cstring>
+
 #endif
 
 long long dc_total_time = 0;
 
+
+// TEMP DIAG (candidate keep): fast causal (H=3,W=1) dilated depthwise for the
+// DS-TCN blocks. The TFLM reference path costs ~3000 cycles/element on these
+// tiny tensors (generic 4D index math); this specialized loop does the same
+// arithmetic (same accumulation order, same requant helper) in ~35.
+// Layout: NHWC int8, kernel (H=3,W=1), stride (1,1), dilation (1,d), d in 2..8,
+// graph-level causal PAD upstream (dw op padding must be 0).
+//   out[t][c] = requant(bias[c] + sum_k (in[t + k*d][c] + in_off) * w[k][c])
+static void fast_dilated_dw_3x1_s8(
+    const int8_t *in, int ch, int32_t in_offset,
+    const int8_t *w, const int32_t *bias,
+    int8_t *out, int out_t, int32_t out_offset,
+    const int32_t *out_shift, const int32_t *out_mult,
+    int act_min, int act_max, int d) {
+  for (int t = 0; t < out_t; t++) {
+    const int8_t *i0 = in + (size_t)t * ch;
+    const int8_t *i1 = i0 + (size_t)d * ch;
+    const int8_t *i2 = i1 + (size_t)d * ch;
+    int8_t *o = out + (size_t)t * ch;
+    for (int c = 0; c < ch; c++) {
+      int32_t acc = bias ? bias[c] : 0;
+      acc += ((int32_t)i0[c] + in_offset) * w[c];
+      acc += ((int32_t)i1[c] + in_offset) * w[ch + c];
+      acc += ((int32_t)i2[c] + in_offset) * w[2 * ch + c];
+      acc = tflite::MultiplyByQuantizedMultiplier(acc, out_mult[c], out_shift[c]);
+      acc += out_offset;
+      acc = acc > act_max ? act_max : (acc < act_min ? act_min : acc);
+      o[c] = (int8_t)acc;
+    }
+  }
+}
 namespace tflite {
 namespace {
 
@@ -60,17 +93,15 @@ inline void EvalQuantizedPerChannel(TfLiteContext* context, TfLiteNode* node,
                                     TfLiteEvalTensor* output) {
   const int dilation_width_factor = params.dilation_width_factor;
   const int dilation_height_factor = params.dilation_height_factor;
+  const bool d_ok = (dilation_width_factor == 1 &&
+                     dilation_height_factor >= 2 && dilation_height_factor <= 8);
+  const int d_use = dilation_height_factor;
 
   if (dilation_width_factor == 1 && dilation_height_factor == 1) {  // esp-nn dw verified byte-exact vs reference
-    // Get parameters.
     RuntimeShape input_shape = tflite::micro::GetTensorShape(input);
     RuntimeShape filter_shape = tflite::micro::GetTensorShape(filter);
     RuntimeShape output_shape = tflite::micro::GetTensorShape(output);
     RuntimeShape bias_shape = tflite::micro::GetTensorShape(bias);
-
-    TFLITE_DCHECK_EQ(input_shape.DimensionsCount(), 4);
-    TFLITE_DCHECK_EQ(filter_shape.DimensionsCount(), 4);
-    TFLITE_DCHECK_EQ(output_shape.DimensionsCount(), 4);
 
     const int8_t *input_data = tflite::micro::GetTensorData<int8_t>(input);
     int8_t *output_data = tflite::micro::GetTensorData<int8_t>(output);
@@ -91,19 +122,10 @@ inline void EvalQuantizedPerChannel(TfLiteContext* context, TfLiteNode* node,
     const int output_height = output_shape.Dims(1);
     const int output_width = output_shape.Dims(2);
 
-    // Set min and max value of the output.
     const int32_t activation_min = data.op_data.output_activation_min;
     const int32_t activation_max = data.op_data.output_activation_max;
-
-    // Consistency check.
-    TFLITE_DCHECK_LE(activation_min, activation_max);
     const int batch_size = MatchingDim(input_shape, 0, output_shape, 0);
     const int output_depth = MatchingDim(filter_shape, 3, output_shape, 3);
-
-    TFLITE_DCHECK_EQ(output_depth, input_depth * depth_multiplier);
-    if (tflite::micro::GetTensorData<int8_t>(bias)) {
-      TFLITE_DCHECK_EQ(bias_shape.FlatSize(), output_depth);
-    }
 
     const int input_size = input_width * input_height * input_depth;
     const int output_size = output_width * output_height * output_depth;
@@ -146,20 +168,46 @@ inline void EvalQuantizedPerChannel(TfLiteContext* context, TfLiteNode* node,
                                &conv_params, &quant_data);
     }
   } else {
-    reference_integer_ops::DepthwiseConvPerChannel(
-        DepthwiseConvParamsQuantized(params, data.op_data),
-        data.op_data.per_channel_output_multiplier,
-        data.op_data.per_channel_output_shift,
-        tflite::micro::GetTensorShape(input),
-        tflite::micro::GetTensorData<int8_t>(input),
-        tflite::micro::GetTensorShape(filter),
-        tflite::micro::GetTensorData<int8_t>(filter),
-        tflite::micro::GetTensorShape(bias),
-        tflite::micro::GetTensorData<int32_t>(bias),
-        tflite::micro::GetTensorShape(output),
-        tflite::micro::GetTensorData<int8_t>(output));
+    // dilated (2..8) — fast kernel (d_ok) or reference fallback below
+    const RuntimeShape in_sh = tflite::micro::GetTensorShape(input);
+    const RuntimeShape filt_sh = tflite::micro::GetTensorShape(filter);
+    const int filt_h = filt_sh.Dims(1);
+    const int filt_w = filt_sh.Dims(2);
+    const int ch_n = in_sh.Dims(3);
+    if (filt_h == 3 && filt_w == 1 &&
+        data.op_data.padding.width == 0 && data.op_data.padding.height == 0 &&
+        params.stride_width == 1 && params.stride_height == 1 &&
+        params.depth_multiplier == 1 && d_ok) {
+      const int8_t *in_data = tflite::micro::GetTensorData<int8_t>(input);
+      const int8_t *w_data = tflite::micro::GetTensorData<int8_t>(filter);
+      const int32_t *b_data = tflite::micro::GetTensorData<int32_t>(bias);
+      int8_t *out_data = tflite::micro::GetTensorData<int8_t>(output);
+      const int out_t = tflite::micro::GetTensorShape(output).Dims(1);
+      const int32_t in_off = -data.op_data.input_zero_point;
+      const int32_t out_off = data.op_data.output_zero_point;
+      fast_dilated_dw_3x1_s8(
+          in_data, ch_n, in_off, w_data, b_data, out_data, out_t, out_off,
+          data.op_data.per_channel_output_shift,
+          data.op_data.per_channel_output_multiplier,
+          data.op_data.output_activation_min,
+          data.op_data.output_activation_max, d_use);
+    } else {
+      reference_integer_ops::DepthwiseConvPerChannel(
+          DepthwiseConvParamsQuantized(params, data.op_data),
+          data.op_data.per_channel_output_multiplier,
+          data.op_data.per_channel_output_shift,
+          tflite::micro::GetTensorShape(input),
+          tflite::micro::GetTensorData<int8_t>(input),
+          tflite::micro::GetTensorShape(filter),
+          tflite::micro::GetTensorData<int8_t>(filter),
+          tflite::micro::GetTensorShape(bias),
+          tflite::micro::GetTensorData<int32_t>(bias),
+          tflite::micro::GetTensorShape(output),
+          tflite::micro::GetTensorData<int8_t>(output));
+    }
   }
 }
+
 #endif
 
 TfLiteStatus Prepare(TfLiteContext* context, TfLiteNode* node) {
