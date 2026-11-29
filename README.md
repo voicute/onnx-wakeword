@@ -114,19 +114,19 @@ Held-out Azure TTS, 400 samples × varied speed/pitch/volume; sliding-window pea
 
 **False-trigger optimization: before vs after** (each keyword measured on its own held-out negative corpus — same-language Common Voice read speech + music + household noise/silence, held out from training; bare model, threshold 0.5, 40ms sliding window, counted per triggered file):
 
-| Keyword | Corpus | Before (triggers/h) | After (triggers/h) | Reduction | Recall |
-|---------|---:|---:|---:|---:|---|
-| 你好小娜 (v12) | 32.3h | 79.6 | 4.3 | −94.5% | 100% → 100% |
-| Hey Jarvis (v12) | 48.6h | 110.3 | 1.7 | −98.5% | 100% → 100% |
-| Salut Nova (v12) | 38.9h | 151.3 | 2.0 | −98.7% | 100% → 100% |
-| Apfelstrudel (v12) | 40.7h | 178.4 | 3.7 | −97.9% | 99.0% → 98.5% |
-| みらい (v12) | 28.4h | 85.2 | 6.0 | −92.9% | 100% → 100% |
-| Hola Orion (v12) | 37.1h | 237.3 | 4.3 | −98.2% | 99.8% → 99.8% |
-| हैलो तारक (v12) | 34.8h | 114.0 | 4.3 | −96.3% | 100% → 99.8% |
+| Keyword | Corpus | Before (triggers/h) | After (triggers/h) | Reduction | +L1 (cons 2 / 3) | Recall | +L1 recall (cons 2 / 3) |
+|---------|---:|---:|---:|---:|:---:|---|:---:|
+| 你好小娜 (v12) | 32.3h | 79.6 | 4.3 | −94.5% | **2.7 / 1.8** | 100% → 100% | 100 / 100 |
+| Hey Jarvis (v12) | 48.6h | 110.3 | 1.7 | −98.5% | **0.7 / 0.5** | 100% → 100% | 100 / 100 |
+| Salut Nova (v12) | 38.9h | 151.3 | 2.0 | −98.7% | **1.1 / 0.8** | 100% → 100% | 98.3 / 94.8 |
+| Apfelstrudel (v12) | 40.7h | 178.4 | 3.7 | −97.9% | **1.9 / 0.7** | 99.0% → 98.5% | 98.5 / 98.5 |
+| みらい (v12) | 28.4h | 85.2 | 6.0 | −92.9% | **3.3 / 1.7** | 100% → 100% | 100 / 96.5 |
+| Hola Orion (v12) | 37.1h | 237.3 | 4.3 | −98.2% | **2.4 / 1.1** | 99.8% → 99.8% | 100 / 99.3 |
+| हैलो तारक (v12) | 34.8h | 114.0 | 4.3 | −96.3% | **2.3 / 1.4** | 100% → 99.8% | 100 / 100 |
 
 > Numbers above are measured on **keyword-specific held-out corpora** (same-language Common Voice read speech + music + noise/silence, held out from training) — deliberately realistic mixtures, close to **worst case**. On clean public read speech (AISHELL-1, 5000-clip sample; legacy measurement on the previous-generation 你好小娜) the optimized model drops to **0.8 triggers/hour** (baseline: 35.5).
 
-> All tables above are **bare-model** numbers (detection layers off). The runtime anti-false-trigger layers cut the rate further — with L1 consecutive-frames only (on by default in Android/Web), the v12 demo pairs drop to **≤1.8 triggers/hour at cons=3** (e.g. Hey Jarvis 1.7 → 0.5, the hardest word みらい 6.0 → 1.7) at ≤1 pp recall cost for most keywords; per-keyword cons 2/3 numbers are in [models/README.md](models/README.md). ⚠️ Enabling L1 or raising the threshold / cons_frames can reduce wake rate — enable and tune it according to actual usage.
+> The **Before / After** columns are bare-model numbers (detection layers off). The **+L1** columns replay the same optimized models with the engine's L1 consecutive-frames gate (2-frame gap tolerance) on the identical corpora and identical sliding-window scores — Android/Web engines run L1 always-on, so those numbers are closer to deployed behavior; at cons=3 every pair lands at **≤1.8 triggers/hour**. Recall under L1 is measured with each utterance replayed live-mic-style (2 s lead-in silence + speech + 1 s tail). ⚠️ **Enabling L1 — or raising the threshold / cons_frames — can reduce wake rate** (worst observed: Salut Nova −5.3 pp, みらい −3.5 pp at cons=3; all other keywords ≤1 pp). Pick the operating point that fits your actual usage; both are `model_info.json` config values, no retraining needed.
 
 > **False-trigger optimized edition**: once a keyword model is trained, one click starts the optimization — the trained model scans its negative audio corpus, finds the segments it wrongly scores as wake words (hard negatives), and retrains with them. The model learns from its own mistakes; **no user-reported audio is required**, and recall is preserved (−93% to −99% in a single round, table above).
 
