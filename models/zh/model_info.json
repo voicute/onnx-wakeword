@@ -4,7 +4,7 @@
     "你好小娜"
   ],
   "model_file": "nihaoxiaona_r1.onnx",
-  "mel_time": 98,
+  "mel_time": 150,
   "cons_frames": 2,
   "n_mels": 32
 }

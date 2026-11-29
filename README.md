@@ -115,19 +115,19 @@ Held-out Azure TTS, 400 samples × varied speed/pitch/volume; sliding-window pea
 
 | Keyword | Corpus | Before (triggers/h) | After (triggers/h) | Reduction | Recall |
 |---------|---:|---:|---:|---:|---|
-| 你好小娜 | 16.0h | 74.5 | 3.5 | −95.3% | 97.8% → 100% |
-| Hey Jarvis | 26.9h | 44.6 | 4.8 | −89.2% | 100% → 99.0% |
-| Salut Nova | 22.6h | 222.7 | 4.5 | −98.0% | 100% → 100% |
-| Apfelstrudel | 24.4h | 265.3 | 2.7 | −99.0% | 97.0% → 98.5% |
-| みらい | 12.1h | 330.9 | 5.1 | −98.5% | 97.8% → 100% |
-| Hola Orion | 20.8h | 456.7 | 2.9 | −99.4% | 99.8% → 99.3% |
-| हैलो तारक | 18.5h | 212.2 | 3.3 | −98.5% | 99.5% → 99.3% |
+| 你好小娜 (v12) | 32.3h | 79.6 | 4.3 | −94.5% | 100% → 100% |
+| Hey Jarvis (v12) | 48.6h | 110.3 | 1.7 | −98.5% | 100% → 100% |
+| Salut Nova (v12) | 38.9h | 151.3 | 2.0 | −98.7% | 100% → 100% |
+| Apfelstrudel (v12) | 40.7h | 178.4 | 3.7 | −97.9% | 99.0% → 98.5% |
+| みらい (v12) | 28.4h | 85.2 | 6.0 | −92.9% | 100% → 100% |
+| Hola Orion (v12) | 37.1h | 237.3 | 4.3 | −98.2% | 99.8% → 99.8% |
+| हैलो तारक (v12) | 34.8h | 114.0 | 4.3 | −96.3% | 100% → 99.8% |
 
-> Numbers above are measured on **keyword-specific held-out corpora** (same-language Common Voice read speech + music + noise/silence, held out from training) — deliberately realistic mixtures, close to **worst case**. On clean public read speech (AISHELL-1, 5000-clip sample) the optimized 你好小娜 drops to **0.8 triggers/hour** (baseline: 35.5).
+> Numbers above are measured on **keyword-specific held-out corpora** (same-language Common Voice read speech + music + noise/silence, held out from training) — deliberately realistic mixtures, close to **worst case**. On clean public read speech (AISHELL-1, 5000-clip sample; legacy measurement on the previous-generation 你好小娜) the optimized model drops to **0.8 triggers/hour** (baseline: 35.5).
 
-> All tables above are **bare-model** numbers (detection layers off). The runtime anti-false-trigger layers cut the rate further — with L1 consecutive-frames only (on by default), the optimized 你好小娜 drops from 3.5 to **2.3 triggers/hour** (cons=2) or **1.0** (cons=3) on its 16-hour held-out corpus, before stacking any other layer (L3/L5/...).
+> All tables above are **bare-model** numbers (detection layers off). The runtime anti-false-trigger layers cut the rate further — with L1 consecutive-frames only (on by default in Android/Web), the v12 demo pairs drop to **≤1.8 triggers/hour at cons=3** (e.g. Hey Jarvis 1.7 → 0.5, the hardest word みらい 6.0 → 1.7) at ≤1 pp recall cost for most keywords; per-keyword cons 2/3 numbers are in [models/README.md](models/README.md). ⚠️ Enabling L1 or raising the threshold / cons_frames can reduce wake rate — enable and tune it according to actual usage.
 
-> **False-trigger optimized edition**: once a keyword model is trained, one click starts the optimization — the trained model scans its negative audio corpus, finds the segments it wrongly scores as wake words (hard negatives), and retrains with them. The model learns from its own mistakes; **no user-reported audio is required**, and recall is preserved (−91% to −98% in a single round, table above).
+> **False-trigger optimized edition**: once a keyword model is trained, one click starts the optimization — the trained model scans its negative audio corpus, finds the segments it wrongly scores as wake words (hard negatives), and retrains with them. The model learns from its own mistakes; **no user-reported audio is required**, and recall is preserved (−93% to −99% in a single round, table above).
 
 **How to use false-trigger optimization**: after your keyword finishes training, open the Voicute console and follow:
 
@@ -146,8 +146,8 @@ Comparison model pairs included in this repo (`models/<lang>/`):
 | Salut Nova | FR | `salutnova_r0.onnx` | `salutnova_r1.onnx` |
 | Apfelstrudel | DE | `apfelstrudel_r0.onnx` | `apfelstrudel_r1.onnx` |
 | みらい | JA | `mirai_r0.onnx` | `mirai_r1.onnx` |
-| Hola Orion | ES | `Hola Orion_v10.0_basic.zip` | `Hola Orion_v10.0_basic_r1.zip` |
-| हैलो तारक | HI | `हैलो तारक_v10.0_basic.zip` | `हैलो तारक_v10.0_basic_r1.zip` |
+| Hola Orion | ES | `Hola Orion_v12.0_basic.zip` | `Hola Orion_v12.0_basic_r1.zip` |
+| हैलो तारक | HI | `हैलो तारक_v12.0_basic.zip` | `हैलो तारक_v12.0_basic_r1.zip` |
 
 > False-trigger optimization is production-verified on **all seven supported languages** (Chinese, English, Japanese, French, German, Spanish, Hindi); the optimization flow (negative scan + full retrain) takes ~40–80 minutes in practice.
 
@@ -238,7 +238,7 @@ Multi-keyword:
 
 Multi-keyword demo models are included in `models/` — see the **Multi-keyword Models** section above.
 
-> **`mel_time`** is the model's input window in mel frames: 98 ≈ 1.0 s, 150 ≈ 1.5 s, 200 ≈ 2.0 s. Since v10.0 it is auto-selected at training time to cover each wake word's speech tail (long words get larger windows). Engines read it from `model_info.json` — no manual configuration needed. The bundled demo models in `models/` use 98.
+> **`mel_time`** is the model's input window in mel frames: 98 ≈ 1.0 s, 150 ≈ 1.5 s, 200 ≈ 2.0 s. Since v10.0 it is auto-selected at training time to cover each wake word's speech tail (long words get larger windows). Engines read it from `model_info.json` — no manual configuration needed. The bundled v12 demo pairs use 98 or 150 depending on word length (see models/README tables).
 
 ---
 
@@ -361,6 +361,8 @@ onnx-wakeword/
 ---
 
 ## Version
+
+**v12.0 (2026-11)** — Wider w1.5 backbone across the full training pipeline; per-task voice selection; 5-draw lottery + triple-gate delivery. All seven demo pairs retrained (−93% to −99% false triggers, recall within ≤1.5 pp).
 
 **v10.0 (2026-09)** — Adaptive recognition window for long wake words, +35% speaking-rate coverage.
 

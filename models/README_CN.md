@@ -33,6 +33,8 @@
 | 开始播放 | `kaishibofang.onnx` | v9.3 |
 | 来福 | `laifu.onnx` | v9.3 |
 | 咕咕嘎嘎 | `gugugaga.onnx` | v9.3 |
+| 你好小娜 (优化版) | `nihaoxiaona_r1.onnx` | v12.0 |
+| 你好小娜 (基线) | `nihaoxiaona_r0.onnx` | v12.0 |
 | 小娜 / 你好小娜 / 小娜小娜 (多关键词) | `multi_xiaona_v9.3.zip` | v9.3-multi |
 | 播放控制指令 ×10 (多关键词) | `multi_commands_v9.3.zip` | v9.3-multi |
 
@@ -44,7 +46,7 @@
 
 | 关键词 | 模型文件 | 版本 |
 |--------|---------|:---:|
-| Hey Jarvis (优化版) | `heyjarvis_r1.onnx` | v9.3 |
+| Hey Jarvis (优化版) | `heyjarvis_r1.onnx` | v12.0 |
 | Hey Jarvis / Jarvis / Hi Jarvis (多关键词) | `multi_jarvis_v9.3.zip` | v9.3-multi |
 | Hey Friday | `hey_friday.onnx` | v9.3 |
 
@@ -52,20 +54,20 @@
 
 | 关键词 | 模型文件 | 版本 |
 |--------|---------|:---:|
-| みらい (优化版) | `mirai_r1.onnx` | v9.3 |
+| みらい (优化版) | `mirai_r1.onnx` | v12.0 |
 
 ### 德语 (`de/`)
 
 | 关键词 | 模型文件 | 版本 |
 |--------|---------|:---:|
-| Apfelstrudel (优化版) | `apfelstrudel_r1.onnx` | v9.3 |
+| Apfelstrudel (优化版) | `apfelstrudel_r1.onnx` | v12.0 |
 | Martina / Tina / Hey Tina (多关键词) | `multi_martina_v9.3.zip` | v9.3-multi |
 
 ### 法语 (`fr/`)
 
 | 关键词 | 模型文件 | 版本 |
 |--------|---------|:---:|
-| Salut Nova (优化版) | `salutnova_r1.onnx` | v9.3 |
+| Salut Nova (优化版) | `salutnova_r1.onnx` | v12.0 |
 | Monsieur Sadin | `monsieur_sadin.onnx` | v9.3 |
 | Croissant | `croissant.onnx` | v9.3 |
 | Lumière rouge / bleue / verte / blanche (多关键词, R0) | `multi_N4_f97a7e_v10.0.zip` | v10.0-multi |
@@ -74,31 +76,35 @@
 
 | 关键词 | 模型文件 | 版本 |
 |--------|---------|:---:|
-| Hola Orion (优化版) | `Hola Orion_v10.0_basic_r1.zip` | v10.0 |
-| Hola Orion (基线) | `Hola Orion_v10.0_basic.zip` | v10.0 |
+| Hola Orion (优化版) | `Hola Orion_v12.0_basic_r1.zip` | v12.0 |
+| Hola Orion (基线) | `Hola Orion_v12.0_basic.zip` | v12.0 |
 | Luz roja / azul / verde / blanca (多关键词, R0) | `multi_N4_990ee7_v10.0.zip` | v10.0-multi |
 
 ### 印地语 (`hi/`)
 
 | 关键词 | 模型文件 | 版本 |
 |--------|---------|:---:|
-| हैलो तारक (优化版) | `हैलो तारक_v10.0_basic_r1.zip` | v10.0 |
-| हैलो तारक (基线) | `हैलो तारक_v10.0_basic.zip` | v10.0 |
+| हैलो तारक (优化版) | `हैलो तारक_v12.0_basic_r1.zip` | v12.0 |
+| हैलो तारक (基线) | `हैलो तारक_v12.0_basic.zip` | v12.0 |
 | लाल / नीली / हरी / सफ़ेद बत्ती (多关键词, R0) | `multi_N4_8a1d43_v10.0.zip` | v10.0-multi |
 
 ## 误触发优化对比模型 (7 种语言)
 
-七个支持语言的生产关键词优化前后模型对。每对用该词交付时的**词标语料**（同语言 Common Voice 朗读语音 + 音乐 + 家用噪声/静音，训练留出；时长见行内标注），裸模型、阈值 0.5、40ms 滑窗、按触发文件计：
+七个支持语言的生产关键词优化前后模型对（当前均为 **v12.0** 重训）。每对用该词交付时的**词标语料**（同语言 Common Voice 朗读语音 + 音乐 + 家用噪声/静音，训练留出；时长见行内标注），裸模型、阈值 0.5、40ms 滑窗、按触发文件计；另附开启引擎 L1 连续帧门后的同语料复测列：
 
-| 关键词 | 语言 | 语料 | 优化前 (基线) | 优化后 (优化版) | 优化前 → 后 (次/小时) | 降幅 | 召回变化 |
-|--------|:---:|---:|---------|---------|---:|---:|---|
-| 你好小娜 | 中文 | 16.0h | `nihaoxiaona_r0.onnx` | `nihaoxiaona_r1.onnx` | 74.5 → 3.5 | −95.3% | 97.8% → 100% |
-| Hey Jarvis | 英语 | 26.9h | `heyjarvis_r0.onnx` | `heyjarvis_r1.onnx` | 44.6 → 4.8 | −89.2% | 100% → 99.0% |
-| Salut Nova | 法语 | 22.6h | `salutnova_r0.onnx` | `salutnova_r1.onnx` | 222.7 → 4.5 | −98.0% | 100% → 100% |
-| Apfelstrudel | 德语 | 24.4h | `apfelstrudel_r0.onnx` | `apfelstrudel_r1.onnx` | 265.3 → 2.7 | −99.0% | 97.0% → 98.5% |
-| みらい | 日语 | 12.1h | `mirai_r0.onnx` | `mirai_r1.onnx` | 330.9 → 5.1 | −98.5% | 97.8% → 100% |
-| Hola Orion | 西班牙语 | 20.8h | `Hola Orion_v10.0_basic.zip` | `Hola Orion_v10.0_basic_r1.zip` | 456.7 → 2.9 | −99.4% | 99.8% → 99.3% |
-| हैलो तारक | 印地语 | 18.5h | `हैलो तारक_v10.0_basic.zip` | `हैलो तारक_v10.0_basic_r1.zip` | 212.2 → 3.3 | −98.5% | 99.5% → 99.3% |
+| 关键词 | 语言 | 语料 | 优化前 (基线) | 优化后 (优化版) | 优化前 → 后 (次/小时) | 降幅 | +L1 误触发 (cons 2 / 3) | 召回变化 | +L1 召回 (cons 2 / 3) |
+|--------|:---:|---:|---------|---------|---:|---:|:---:|---|:---:|
+| 你好小娜 (v12) | 中文 | 32.3h | `nihaoxiaona_r0.onnx` | `nihaoxiaona_r1.onnx` | 79.6 → 4.3 | −94.5% | **2.7 / 1.8** | 100% → 100% | 100 / 100 |
+| Hey Jarvis (v12) | 英语 | 48.6h | `heyjarvis_r0.onnx` | `heyjarvis_r1.onnx` | 110.3 → 1.7 | −98.5% | **0.7 / 0.5** | 100% → 100% | 100 / 100 |
+| Salut Nova (v12) | 法语 | 38.9h | `salutnova_r0.onnx` | `salutnova_r1.onnx` | 151.3 → 2.0 | −98.7% | **1.1 / 0.8** | 100% → 100% | 98.3 / 94.8 |
+| Apfelstrudel (v12) | 德语 | 40.7h | `apfelstrudel_r0.onnx` | `apfelstrudel_r1.onnx` | 178.4 → 3.7 | −97.9% | **1.9 / 0.7** | 99.0% → 98.5% | 98.5 / 98.5 |
+| みらい (v12) | 日语 | 28.4h | `mirai_r0.onnx` | `mirai_r1.onnx` | 85.2 → 6.0 | −92.9% | **3.3 / 1.7** | 100% → 100% | 100 / 96.5 |
+| Hola Orion (v12) | 西班牙语 | 37.1h | `Hola Orion_v12.0_basic.zip` | `Hola Orion_v12.0_basic_r1.zip` | 237.3 → 4.3 | −98.2% | **2.4 / 1.1** | 99.8% → 99.8% | 100 / 99.3 |
+| हैलो तारक (v12) | 印地语 | 34.8h | `हैलो तारक_v12.0_basic.zip` | `हैलो तारक_v12.0_basic_r1.zip` | 114.0 → 4.3 | −96.3% | **2.3 / 1.4** | 100% → 99.8% | 100 / 100 |
+
+> **+L1 误触发** = 同一个优化版模型开启引擎 L1 连续帧确认门（连续 N 个滑窗过阈才触发，容忍 2 帧间隙）后，用与裸口径完全相同的留出语料和滑窗分数回放复测——可与裸口径直接叠加。出厂默认：你好小娜 cons=2，其余词 cons=3。Android/Web 引擎的 L1 恒开，该列更接近真实部署体验。
+>
+> **+L1 召回** = TTS 召回（与交付报告同一批 400 条排序正样本），每条按真实麦克风流式回放（2 秒前置静音 + 语音 + 1 秒尾静音，40ms 窗口节奏）。L1 用少量召回换现场安静度：本批 8 词实测中多数词 cons=3 只掉 ≤1pp，Salut Nova 与 みらい 最多掉 5.3pp / 3.5pp。两档 cons 均按词公布，集成者可在 阈值 × cons_frames 网格上自选工作点——两者都只是 `model_info.json` 配置值，无需重训。⚠️ **开启 L1、上调阈值或 cons 都可能降低唤醒率**：请按实际使用情况决定 L1 是否开启与参数取值；若反馈"难唤醒"，优先下调 cons，其次下调阈值。
 
 > 可自行验证：分别加载基线与优化版，播放音乐或视频——基线频繁误触发，优化版保持安静。**基线仅作对比，正式使用请选优化版。**
 > 误触发优化（难负样本挖掘重训）已在全部 **7 种支持语言**上完成生产验证。
@@ -109,17 +115,17 @@
 
 | 目录 | 压缩包 | 关键词 | 识别窗 |
 |:---:|---------|---------|:---:|
-| `en/` | `heyjarvis_r1_tflite.zip` | Hey Jarvis | 98 帧 (1.012 s) |
-| `zh/` | `nihaoxiaona_r1_tflite.zip` | 你好小娜 | 98 帧 (1.012 s) |
-| `de/` | `apfelstrudel_r1_tflite.zip` | Apfelstrudel | 98 帧 (1.012 s) |
-| `fr/` | `salutnova_r1_tflite.zip` | Salut Nova | 98 帧 (1.012 s) |
+| `en/` | `heyjarvis_r1_tflite.zip` | Hey Jarvis | 150 帧 (1.532 s) |
+| `zh/` | `nihaoxiaona_r1_tflite.zip` | 你好小娜 | 150 帧 (1.532 s) |
+| `de/` | `apfelstrudel_r1_tflite.zip` | Apfelstrudel | 150 帧 (1.532 s) |
+| `fr/` | `salutnova_r1_tflite.zip` | Salut Nova | 150 帧 (1.532 s) |
 | `ja/` | `mirai_r1_tflite.zip` | みらい | 98 帧 (1.012 s) |
 | `es/` | `hola_orion_r1_tflite.zip` | Hola Orion | 150 帧 (1.532 s) |
 | `hi/` | `hallo_tarak_r1_tflite.zip` | हैलो तारक | 150 帧 (1.532 s) |
 
 ```text
 <word>_r1_tflite.zip
-├── <word>.tflite      INT8 骨干网络, NHWC 输入 [1, mel_time, 1, 32] (~66 KB)
+├── <word>.tflite      INT8 骨干网络, NHWC 输入 [1, mel_time, 1, 32] (~104 KB, w1.5)
 ├── head.h             浮点 MultiProto 头 (K=5) + mel 配置宏定义
 └── model_info.json    mel_time、layout、阈值 —— 固件必须与之匹配
 ```
@@ -128,14 +134,14 @@
 
 ### 基线版（优化前）ESP32 包
 
-`_r0_tflite.zip` 是同样这些词的**基线模型**（召回余量略高、误触发更高），与上面的 `*_r0.onnx` / `*_v10.0_basic.zip` 同一 checkpoint 导出。产品追求安静选 R1 包；觉得 R1 难唤醒就换 R0 包。ZIP 结构相同，各语言窗口长度相同。
+`_r0_tflite.zip` 是同样这些词的**基线模型**（召回余量略高、误触发更高），与上面的 `*_r0.onnx` / `*_v12.0_basic.zip` 同一 checkpoint 导出。产品追求安静选 R1 包；觉得 R1 难唤醒就换 R0 包。ZIP 结构相同，各语言窗口长度相同。
 
 | 目录 | 压缩包 | 关键词 | 识别窗 |
 |:---:|---------|---------|:---:|
-| `en/` | `heyjarvis_r0_tflite.zip` | Hey Jarvis | 98 帧 (1.012 s) |
-| `zh/` | `nihaoxiaona_r0_tflite.zip` | 你好小娜 | 98 帧 (1.012 s) |
-| `de/` | `apfelstrudel_r0_tflite.zip` | Apfelstrudel | 98 帧 (1.012 s) |
-| `fr/` | `salutnova_r0_tflite.zip` | Salut Nova | 98 帧 (1.012 s) |
+| `en/` | `heyjarvis_r0_tflite.zip` | Hey Jarvis | 150 帧 (1.532 s) |
+| `zh/` | `nihaoxiaona_r0_tflite.zip` | 你好小娜 | 150 帧 (1.532 s) |
+| `de/` | `apfelstrudel_r0_tflite.zip` | Apfelstrudel | 150 帧 (1.532 s) |
+| `fr/` | `salutnova_r0_tflite.zip` | Salut Nova | 150 帧 (1.532 s) |
 | `ja/` | `mirai_r0_tflite.zip` | みらい | 98 帧 (1.012 s) |
 | `es/` | `hola_orion_r0_tflite.zip` | Hola Orion | 150 帧 (1.532 s) |
 | `hi/` | `hallo_tarak_r0_tflite.zip` | हैलो तारक | 150 帧 (1.532 s) |
@@ -204,11 +210,13 @@ engine.load('models/zh/multi_commands_v9.3.zip', 'models/melspectrogram.onnx')
 
 | 版本 | 主要更新 |
 |:---:|---------|
+| v12.0 | w1.5 网络扩容（全管线切换）、训练音色可选、五签抽签 + 三道门；七语言演示对全部重训换装 |
+| v11.0 | 召回安全软带 (shell-bands) 实验版 |
 | v10.0 | 长词自适应识别窗, +35% 语速覆盖 |
 | v9.3 | 优化误唤醒率 |
 | v9.2 | 扩展训练数据 |
 | v9.1 | 增强远场识别 |
 | v9.0 | Causal TCN 新架构 |
 
-> 内置演示模型仍为 v9.3（mel_time=98）。v10.0 特性适用于新训练的模型，引擎端自动兼容两种窗长。
+> 七语言对比演示（你好小娜 / Hey Jarvis / Salut Nova / Apfelstrudel / みらい / Hola Orion / हैलो तारक）已全部为 v12.0，识别窗按词自动选定（98 或 150 帧，见 ESP32 包表格）。其余演示模型（曼波、Hey Friday、多关键词包等）仍为 v9.3/v10.0；引擎端自动兼容各窗长。
 

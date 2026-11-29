@@ -27,7 +27,7 @@ Current models from [voicute.com](https://www.voicute.com):
 
 | Keyword | Model File | Version |
 |---------|-----------|:-------:|
-| Hey Jarvis (optimized) | `heyjarvis_r1.onnx` | v9.3 |
+| Hey Jarvis (optimized) | `heyjarvis_r1.onnx` | v12.0 |
 | Hey Jarvis / Jarvis / Hi Jarvis (multi) | `multi_jarvis_v9.3.zip` | v9.3-multi |
 | Hey Friday | `hey_friday.onnx` | v9.3 |
 
@@ -37,20 +37,20 @@ Current models from [voicute.com](https://www.voicute.com):
 
 | Keyword | Model File | Version |
 |---------|-----------|:-------:|
-| みらい (optimized) | `mirai_r1.onnx` | v9.3 |
+| みらい (optimized) | `mirai_r1.onnx` | v12.0 |
 
 ### German (`de/`)
 
 | Keyword | Model File | Version |
 |---------|-----------|:-------:|
-| Apfelstrudel (optimized) | `apfelstrudel_r1.onnx` | v9.3 |
+| Apfelstrudel (optimized) | `apfelstrudel_r1.onnx` | v12.0 |
 | Martina / Tina / Hey Tina (multi) | `multi_martina_v9.3.zip` | v9.3-multi |
 
 ### French (`fr/`)
 
 | Keyword | Model File | Version |
 |---------|-----------|:-------:|
-| Salut Nova (optimized) | `salutnova_r1.onnx` | v9.3 |
+| Salut Nova (optimized) | `salutnova_r1.onnx` | v12.0 |
 | Monsieur Sadin | `monsieur_sadin.onnx` | v9.3 |
 | Croissant | `croissant.onnx` | v9.3 |
 | Lumière rouge / bleue / verte / blanche (multi, R0) | `multi_N4_f97a7e_v10.0.zip` | v10.0-multi |
@@ -59,16 +59,16 @@ Current models from [voicute.com](https://www.voicute.com):
 
 | Keyword | Model File | Version |
 |---------|-----------|:-------:|
-| Hola Orion (optimized) | `Hola Orion_v10.0_basic_r1.zip` | v10.0 |
-| Hola Orion (baseline) | `Hola Orion_v10.0_basic.zip` | v10.0 |
+| Hola Orion (optimized) | `Hola Orion_v12.0_basic_r1.zip` | v12.0 |
+| Hola Orion (baseline) | `Hola Orion_v12.0_basic.zip` | v12.0 |
 | Luz roja / azul / verde / blanca (multi, R0) | `multi_N4_990ee7_v10.0.zip` | v10.0-multi |
 
 ### Hindi (`hi/`)
 
 | Keyword | Model File | Version |
 |---------|-----------|:-------:|
-| हैलो तारक (optimized) | `हैलो तारक_v10.0_basic_r1.zip` | v10.0 |
-| हैलो तारक (baseline) | `हैलो तारक_v10.0_basic.zip` | v10.0 |
+| हैलो तारक (optimized) | `हैलो तारक_v12.0_basic_r1.zip` | v12.0 |
+| हैलो तारक (baseline) | `हैलो तारक_v12.0_basic.zip` | v12.0 |
 | लाल / नीली / हरी / सफ़ेद बत्ती (multi, R0) | `multi_N4_8a1d43_v10.0.zip` | v10.0-multi |
 
 ### Chinese (`zh/`)
@@ -81,6 +81,8 @@ Current models from [voicute.com](https://www.voicute.com):
 | 开始播放 | `kaishibofang.onnx` | v9.3 |
 | 来福 | `laifu.onnx` | v9.3 |
 | 咕咕嘎嘎 | `gugugaga.onnx` | v9.3 |
+| 你好小娜 (optimized) | `nihaoxiaona_r1.onnx` | v12.0 |
+| 你好小娜 (baseline) | `nihaoxiaona_r0.onnx` | v12.0 |
 | 小娜 / 你好小娜 / 小娜小娜 (multi) | `multi_xiaona_v9.3.zip` | v9.3-multi |
 | 播放控制指令 ×10 (multi) | `multi_commands_v9.3.zip` | v9.3-multi |
 
@@ -90,15 +92,19 @@ Current models from [voicute.com](https://www.voicute.com):
 
 Before/after model pairs for production keywords in **all seven supported languages**. Each pair is measured on that keyword's own held-out negative corpus (same-language Common Voice read speech + music + household noise/silence, held out from training; corpus length per row), bare model, threshold 0.5, 40ms sliding window, counted per triggered file:
 
-| Keyword | Language | Corpus | Before (baseline) | After (optimized) | Before → After (triggers/h) | Reduction | Recall |
-|---------|:-------:|---:|---------|---------|---:|---:|---|
-| 你好小娜 | ZH | 16.0h | `nihaoxiaona_r0.onnx` | `nihaoxiaona_r1.onnx` | 74.5 → 3.5 | −95.3% | 97.8% → 100% |
-| Hey Jarvis | EN | 26.9h | `heyjarvis_r0.onnx` | `heyjarvis_r1.onnx` | 44.6 → 4.8 | −89.2% | 100% → 99.0% |
-| Salut Nova | FR | 22.6h | `salutnova_r0.onnx` | `salutnova_r1.onnx` | 222.7 → 4.5 | −98.0% | 100% → 100% |
-| Apfelstrudel | DE | 24.4h | `apfelstrudel_r0.onnx` | `apfelstrudel_r1.onnx` | 265.3 → 2.7 | −99.0% | 97.0% → 98.5% |
-| みらい | JA | 12.1h | `mirai_r0.onnx` | `mirai_r1.onnx` | 330.9 → 5.1 | −98.5% | 97.8% → 100% |
-| Hola Orion | ES | 20.8h | `Hola Orion_v10.0_basic.zip` | `Hola Orion_v10.0_basic_r1.zip` | 456.7 → 2.9 | −99.4% | 99.8% → 99.3% |
-| हैलो तारक | HI | 18.5h | `हैलो तारक_v10.0_basic.zip` | `हैलो तारक_v10.0_basic_r1.zip` | 212.2 → 3.3 | −98.5% | 99.5% → 99.3% |
+| Keyword | Language | Corpus | Before (baseline) | After (optimized) | Before → After (triggers/h) | Reduction | Optimized + L1 (cons 2 / 3) | Recall | Recall + L1 (cons 2 / 3) |
+|---------|:-------:|---:|---------|---------|---:|---:|:---:|---|:---:|
+| 你好小娜 (v12) | ZH | 32.3h | `nihaoxiaona_r0.onnx` | `nihaoxiaona_r1.onnx` | 79.6 → 4.3 | −94.5% | **2.7 / 1.8** | 100% → 100% | 100 / 100 |
+| Hey Jarvis (v12) | EN | 48.6h | `heyjarvis_r0.onnx` | `heyjarvis_r1.onnx` | 110.3 → 1.7 | −98.5% | **0.7 / 0.5** | 100% → 100% | 100 / 100 |
+| Salut Nova (v12) | FR | 38.9h | `salutnova_r0.onnx` | `salutnova_r1.onnx` | 151.3 → 2.0 | −98.7% | **1.1 / 0.8** | 100% → 100% | 98.3 / 94.8 |
+| Apfelstrudel (v12) | DE | 40.7h | `apfelstrudel_r0.onnx` | `apfelstrudel_r1.onnx` | 178.4 → 3.7 | −97.9% | **1.9 / 0.7** | 99.0% → 98.5% | 98.5 / 98.5 |
+| みらい (v12) | JA | 28.4h | `mirai_r0.onnx` | `mirai_r1.onnx` | 85.2 → 6.0 | −92.9% | **3.3 / 1.7** | 100% → 100% | 100 / 96.5 |
+| Hola Orion (v12) | ES | 37.1h | `Hola Orion_v12.0_basic.zip` | `Hola Orion_v12.0_basic_r1.zip` | 237.3 → 4.3 | −98.2% | **2.4 / 1.1** | 99.8% → 99.8% | 100 / 99.3 |
+| हैलो तारक (v12) | HI | 34.8h | `हैलो तारक_v12.0_basic.zip` | `हैलो तारक_v12.0_basic_r1.zip` | 114.0 → 4.3 | −96.3% | **2.3 / 1.4** | 100% → 99.8% | 100 / 100 |
+
+> **Optimized + L1** = the same optimized model with the engine's L1 consecutive-frames gate enabled (N windows above threshold to confirm, 2-frame gap tolerance), replayed on the identical holdout corpus through the identical sliding-window scores — so it stacks directly with the bare numbers. Shipped default: cons 2 for 你好小娜, cons 3 for all others. L1 is always-on in the Android/Web engines, so this column is closer to what a deployed device actually experiences.
+>
+> **Recall + L1** = TTS recall (same 400 sorted positives as the delivery report) replayed with L1, each utterance embedded in a live-mic-style stream (2 s lead-in silence + speech + 1 s tail, 40 ms window rhythm). L1 trades a little recall for a quieter field — across these eight keywords cons 3 costs ≤1 pp recall on most words, up to −5.3 pp on Salut Nova and −3.5 pp on みらい. Both cons settings are published per keyword so integrators can pick their own operating point on the threshold × cons_frames grid; both are plain `model_info.json` config values, no retraining involved. ⚠️ **Enabling L1 — or raising the threshold / cons_frames — can reduce wake rate**: decide whether to enable L1 and how to tune it based on actual usage; if users report the word is hard to wake, lower cons_frames first, then the threshold.
 
 > Verify it yourself: load the baseline and the optimized model side by side, play music or a video — the baseline fires repeatedly, the optimized model stays quiet. **The baseline is for comparison only; use the optimized model in production.** False-trigger optimization (hard negative mining retrain) is production-verified on all seven supported languages.
 
@@ -108,17 +114,17 @@ Each bundle is a ZIP with the INT8 TFLite backbone, the matching float MultiProt
 
 | Directory | Package | Keyword | Window |
 |:---:|---------|---------|:---:|
-| `en/` | `heyjarvis_r1_tflite.zip` | Hey Jarvis | 98 frames (1.012 s) |
-| `zh/` | `nihaoxiaona_r1_tflite.zip` | 你好小娜 | 98 frames (1.012 s) |
-| `de/` | `apfelstrudel_r1_tflite.zip` | Apfelstrudel | 98 frames (1.012 s) |
-| `fr/` | `salutnova_r1_tflite.zip` | Salut Nova | 98 frames (1.012 s) |
+| `en/` | `heyjarvis_r1_tflite.zip` | Hey Jarvis | 150 frames (1.532 s) |
+| `zh/` | `nihaoxiaona_r1_tflite.zip` | 你好小娜 | 150 frames (1.532 s) |
+| `de/` | `apfelstrudel_r1_tflite.zip` | Apfelstrudel | 150 frames (1.532 s) |
+| `fr/` | `salutnova_r1_tflite.zip` | Salut Nova | 150 frames (1.532 s) |
 | `ja/` | `mirai_r1_tflite.zip` | みらい | 98 frames (1.012 s) |
 | `es/` | `hola_orion_r1_tflite.zip` | Hola Orion | 150 frames (1.532 s) |
 | `hi/` | `hallo_tarak_r1_tflite.zip` | हैलो तारक | 150 frames (1.532 s) |
 
 ```text
 <word>_r1_tflite.zip
-├── <word>.tflite      INT8 backbone, NHWC input [1, mel_time, 1, 32] (~66 KB)
+├── <word>.tflite      INT8 backbone, NHWC input [1, mel_time, 1, 32] (~104 KB, w1.5)
 ├── head.h             float MultiProto head (K=5) + mel config defines
 └── model_info.json    mel_time, layout, threshold — firmware must match these
 ```
@@ -131,10 +137,10 @@ The `_r0_tflite.zip` bundles are the **baseline (higher-recall, higher false-tri
 
 | Directory | Package | Keyword | Window |
 |:---:|---------|---------|:---:|
-| `en/` | `heyjarvis_r0_tflite.zip` | Hey Jarvis | 98 frames (1.012 s) |
-| `zh/` | `nihaoxiaona_r0_tflite.zip` | 你好小娜 | 98 frames (1.012 s) |
-| `de/` | `apfelstrudel_r0_tflite.zip` | Apfelstrudel | 98 frames (1.012 s) |
-| `fr/` | `salutnova_r0_tflite.zip` | Salut Nova | 98 frames (1.012 s) |
+| `en/` | `heyjarvis_r0_tflite.zip` | Hey Jarvis | 150 frames (1.532 s) |
+| `zh/` | `nihaoxiaona_r0_tflite.zip` | 你好小娜 | 150 frames (1.532 s) |
+| `de/` | `apfelstrudel_r0_tflite.zip` | Apfelstrudel | 150 frames (1.532 s) |
+| `fr/` | `salutnova_r0_tflite.zip` | Salut Nova | 150 frames (1.532 s) |
 | `ja/` | `mirai_r0_tflite.zip` | みらい | 98 frames (1.012 s) |
 | `es/` | `hola_orion_r0_tflite.zip` | Hola Orion | 150 frames (1.532 s) |
 | `hi/` | `hallo_tarak_r0_tflite.zip` | हैलो तारक | 150 frames (1.532 s) |
@@ -203,10 +209,12 @@ One ONNX model outputs N keyword probabilities in a single inference. Model size
 
 | Version | Changes |
 |:-------:|---------|
+| v12.0 | Wider w1.5 backbone (full-pipeline switch), per-task voice selection, 5-draw lottery + triple gate; all seven demo pairs retrained |
+| v11.0 | Recall-safe soft-band head (shell-bands) experiments |
 | v10.0 | Expanded training data, improved long wake word support |
 | v9.3 | Reduced false-trigger rate, expanded voice coverage |
 | v9.2 | Expanded training data diversity |
 | v9.1 | Improved far-field recognition |
 | v9.0 | New Causal TCN architecture |
 
-> Bundled demo models remain v9.3 (mel_time=98). v10.0 features apply to newly trained models; engines auto-handle both window lengths.
+> The seven-language demo pairs (你好小娜 / Hey Jarvis / Salut Nova / Apfelstrudel / みらい / Hola Orion / हैलो तारक) are now all v12.0, with per-word auto-selected window lengths (98 or 150 frames — see the ESP32 bundle tables). Other bundled demo models (曼波, Hey Friday, multi-keyword packages, …) remain v9.3/v10.0; engines auto-handle all window lengths.
