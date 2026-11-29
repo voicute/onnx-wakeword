@@ -40,9 +40,9 @@ def test_load_demo_model(engine):
     assert engine.is_loaded()
     models = engine.get_models()
     assert models == [{'name': 'Hey Jarvis', 'cons_frames': 3}]
-    assert engine.dscnn_mel_time == 98
+    assert engine.dscnn_mel_time == 150   # v12 demo pair ships the 150-frame window
     assert engine.dscnn_n_mels == 32
-    assert engine.audio_samples_needed == 98 * 160 + 400  # mel_time*hop + win
+    assert engine.audio_samples_needed == 150 * 160 + 400  # mel_time*hop + win
 
 
 def test_predict_returns_dict(engine, rng):
@@ -85,7 +85,7 @@ def test_multi_model_order(tmp_path):
 
     cfg = {
         'model_type': 'tcn',
-        'mel_time': 98,
+        'mel_time': 150,   # must match the bundled v12 heyjarvis window
         'multi_model': True,
         'models': [
             {'wake_word': 'Alpha', 'model_file': model_file, 'cons_frames': 2},
@@ -178,7 +178,9 @@ def test_mel_time_mismatch_fails_fast(tmp_path):
     src_info, src_mel = get_demo_model()
     with open(src_info, encoding='utf-8') as f:
         cfg = json.load(f)
-    cfg['mel_time'] = 150
+    # deliberately wrong window: flip 150<->98 so the injection stays wrong
+    # across demo-model regenerations
+    cfg['mel_time'] = 98 if cfg.get('mel_time') == 150 else 150
     d = tmp_path / 'bad'
     d.mkdir()
     (d / 'model_info.json').write_text(json.dumps(cfg), encoding='utf-8')

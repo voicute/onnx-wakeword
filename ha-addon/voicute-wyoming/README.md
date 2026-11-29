@@ -6,7 +6,7 @@ Custom wake word detection for Home Assistant, powered by Voicute.
 
 - **Multi-keyword** — detect multiple wake words with a single model
 - **Multi-language** — Chinese, English, and 150+ languages supported
-- **Small models** — ~128KB per keyword, runs on any hardware
+- **Small models** — ~231KB ONNX per keyword (~102KB INT8), runs on any hardware
 - **5-layer anti-false-trigger** — consecutive frames, cooldown, energy jump, and more
 - **Wyoming protocol** — native Home Assistant integration, auto-discovered
 

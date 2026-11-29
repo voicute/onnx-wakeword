@@ -5,7 +5,7 @@
 
 `KWS` · `关键词识别` · `唤醒词` · `语音唤醒` · `自定义唤醒词` · `离线语音识别` · `隐私优先` · `不上传音频` · `Keyword Spotting` · `Wake Word` · `ONNX` · `端侧推理` · `ESP32` · `Android` · `Home Assistant` · `Wyoming` · `开源`
 
-> **离线运行 · 不上传音频 · 模型 < 130KB · ESP32/Android/Python/Web 全平台**
+> **离线运行 · 不上传音频 · INT8 模型约 102KB · ESP32/Android/Python/Web 全平台**
 
 [:us: English](README.md)
 
@@ -37,13 +37,14 @@
 
 ## 性能数据
 
-测试基于 **v9.3 模型**。
+推理行为 **v9.3 模型**实测；内置演示模型现已全部升级为 **v12.0（w1.5 网络）**。
 
 | 项目 | 数值 |
 |------|------|
-| ONNX 大小 | ~128KB (FP32) / ~74KB (INT8) |
+| 模型大小 — v12（内置） | ~231KB (FP32 ONNX) / ~102KB (INT8 TFLite) |
+| 模型大小 — v9.3（历史） | ~128KB (FP32 ONNX) / ~66KB (INT8 TFLite) |
 | 桌面推理 | <5ms / 帧 |
-| ESP32-S3 TFLite Invoke（内置 Demo） | 约 51ms / 帧（完整 AFE Demo） |
+| ESP32-S3 TFLite Invoke | 约 51ms / 帧（v9.3，完整 AFE Demo）· **约 98ms / 窗**（v12 w1.5 mt150，双核内核，满足实时） |
 
 单独测量 `Invoke()` 的基线约为 39.5–40.2 ms；对外公布的约 51 ms 包含实时 ESP-SR AFE 流程，以及并行运行带来的调度和缓存开销。
 

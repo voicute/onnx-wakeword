@@ -2,7 +2,7 @@
 
 [中文说明](#中文说明)
 
-Offline wake-word / keyword-spotting for Python — powered by ONNX Runtime, no cloud, models as small as ~130 KB.
+Offline wake-word / keyword-spotting for Python — powered by ONNX Runtime, no cloud, ~231KB ONNX (v12 w1.5) per keyword, ~102KB in INT8.
 
 - **pip installable**: `pip install onnx-wakeword`
 - **Zero audio-library lock-in**: core inference is pure `numpy` + `onnxruntime`; microphone support is an optional extra
@@ -149,7 +149,7 @@ MIT — the bundled demo model is trained in-house from synthetic speech and is 
 
 ## 中文说明
 
-离线唤醒词 / 关键词识别 Python 包 — 基于 ONNX Runtime，无云端依赖，模型最小约 130 KB。
+离线唤醒词 / 关键词识别 Python 包 — 基于 ONNX Runtime，无云端依赖，每词模型 v12 ONNX 约 231KB（INT8 约 102KB）。
 
 ```bash
 pip install onnx-wakeword                 # 核心推理（numpy + onnxruntime）

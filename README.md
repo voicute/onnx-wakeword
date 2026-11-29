@@ -6,7 +6,7 @@
 
 `KWS` · `Keyword Spotting` · `Wake Word` · `Custom Wake Word` · `ONNX` · `ESP32` · `Android` · `Home Assistant` · `Wyoming` · `Offline` · `Privacy-First` · `Open Source`
 
-> **100% offline · No audio upload · Model < 130KB · ESP32 / Android / Python / Web**
+> **100% offline · No audio upload · ~102KB INT8 model · ESP32 / Android / Python / Web**
 
 ## onnx-wakeword is an open-source, fully offline inference engine for wake-word detection and keyword spotting (KWS)
 
@@ -61,7 +61,7 @@ Your trained model runs completely offline from this point on — no API calls, 
 
 ## Features
 
-- **Sub-130KB models** — 25K parameters, fits ESP32 INT8 flash
+- **Tiny models** — ~50K parameters (v12 w1.5): ~231KB ONNX / ~102KB INT8, fits ESP32-S3 flash
 - **Multi-keyword** — detect 2–10+ keywords with a single model
 - **Multi-language** — Chinese, English, Japanese, French, German, Spanish, and Hindi
 - **5-layer anti-false-trigger** — consecutive frames, peak/background ratio, cooldown, burst detection, energy jump
@@ -72,13 +72,14 @@ Your trained model runs completely offline from this point on — no API calls, 
 
 ## Performance
 
-Tested on **v9.3 models**.
+Tested on **v9.3 models** (inference rows); the bundled demo models are now **v12.0 (w1.5)**.
 
 | Metric | Value |
 |--------|-------|
-| ONNX size | ~128KB (FP32) / ~74KB (INT8) |
+| Model size — v12 (bundled) | ~231KB (FP32 ONNX) / ~102KB (INT8 TFLite) |
+| Model size — v9.3 (legacy) | ~128KB (FP32 ONNX) / ~66KB (INT8 TFLite) |
 | Desktop inference | <5ms / frame |
-| ESP32-S3 TFLite Invoke (included demo) | ~51ms / frame (live AFE demo) |
+| ESP32-S3 TFLite Invoke | ~51ms / frame (v9.3, live AFE demo) · **~98ms / window** (v12 w1.5 mt150, dual-core kernels, real-time) |
 
 The isolated `Invoke()` baseline is about 39.5–40.2 ms; the published ~51 ms figure includes the live ESP-SR AFE pipeline and its scheduling/cache contention.
 
