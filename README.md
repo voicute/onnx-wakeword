@@ -110,7 +110,7 @@ Held-out Azure TTS, 400 samples × varied speed/pitch/volume; sliding-window pea
 
 > Real-voice recall reaches 90%+ with 5 user recordings added during training.
 
-### False trigger control
+### False-trigger optimization
 
 **False-trigger optimization: before vs after** (each keyword measured on its own held-out negative corpus — same-language Common Voice read speech + music + household noise/silence, held out from training; bare model, threshold 0.5, 40ms sliding window, counted per triggered file):
 
@@ -133,10 +133,16 @@ Held-out Azure TTS, 400 samples × varied speed/pitch/volume; sliding-window pea
 **How to use false-trigger optimization**: after your keyword finishes training, open the Voicute console and follow:
 
 ```text
-My Models → False-Trigger Optimization → Negative scan → Full retrain → Download the R1 model
+My Models → open the keyword console → Negative scan → Full retrain → download the optimized (R1) model
 ```
 
-The downloaded R1 model is the false-trigger optimized edition. It loads exactly like the base model (same `model_info.json` and runtime code — no code changes needed) and runs fully offline as usual.
+The downloaded optimized (R1) model loads exactly like the base model (same `model_info.json` and runtime code — no code changes needed) and runs fully offline as usual.
+
+Once optimization finishes, the console lists this round's candidate models with their false-trigger rate, TTS recall and real-voice recall side by side — listen online or download ONNX / TFLite straight from the row:
+
+![False-trigger optimization console — trained-model comparison (example: Hey Jarvis, −97.3% false triggers, 10/10 real-voice recall)](screenshot-console-en.png)
+
+> Note: the console's "false triggers/hour" figures use the platform's internal sampling ruler; the table above uses the delivery ruler (per-file counts on held-out audio). Same models, two rulers — absolute values differ slightly, reduction trends match.
 
 Comparison model pairs included in this repo (`models/<lang>/`):
 

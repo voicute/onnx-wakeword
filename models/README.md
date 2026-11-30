@@ -13,7 +13,7 @@ Every production keyword ships as a pair, and the file suffix tells you which ed
 | `_r0` | **Baseline** | The first-pass model, before false-trigger optimization. Recall margin is slightly higher, but it false-triggers far more often. Shipped for side-by-side comparison — and as a fallback if the optimized model feels hard to wake on your hardware. |
 | `_r1` | **False-trigger optimized** | Retrained with hard negatives mined from that keyword's own false-trigger corpus: **~89–99% fewer false triggers, recall within ~1pp of baseline**. **Use this edition in production.** |
 
-Tables below use the same convention: *(optimized)* = R1, *(baseline)* = R0, *(multi, R0)* = a multi-keyword package still in baseline form. Demo models without a suffix (e.g. `manbo.onnx`, the v9.3 `multi_*.zip` packages) predate the pair convention and are baseline models. See the [optimization pairs table](#false-trigger-optimization-pairs-7-languages) for measured before/after numbers.
+Tables below use the same convention: *(optimized)* = R1, *(baseline)* = R0, *(multi, R0)* = a multi-keyword package still in baseline form. Demo models without a suffix (e.g. `manbo.onnx`, the v9.3 `multi_*.zip` packages) predate the pair convention and are baseline models. See the [optimization pairs table](#false-trigger-optimization-pairs) for measured before/after numbers.
 
 ## Shared Model
 
@@ -88,7 +88,7 @@ Current models from [voicute.com](https://www.voicute.com):
 
 > **Voice edition (语音定制版)**: Standard TTS training + weighted real user recordings. Achieves ~17% lower false-trigger rate compared to the standard edition, with more stable recognition for specific user pronunciation patterns.
 
-### False-trigger optimization pairs (7 languages)
+### False-trigger optimization pairs
 
 Before/after model pairs for production keywords in **all seven supported languages**. Each pair is measured on that keyword's own held-out negative corpus (same-language Common Voice read speech + music + household noise/silence, held out from training; corpus length per row), bare model, threshold 0.5, 40ms sliding window, counted per triggered file:
 
@@ -107,6 +107,22 @@ Before/after model pairs for production keywords in **all seven supported langua
 > **Recall + L1** = TTS recall (same 400 sorted positives as the delivery report) replayed with L1, each utterance embedded in a live-mic-style stream (2 s lead-in silence + speech + 1 s tail, 40 ms window rhythm). L1 trades a little recall for a quieter field — across these eight keywords cons 3 costs ≤1 pp recall on most words, up to −5.3 pp on Salut Nova and −3.5 pp on みらい. Both cons settings are published per keyword so integrators can pick their own operating point on the threshold × cons_frames grid; both are plain `model_info.json` config values, no retraining involved. ⚠️ **Enabling L1 — or raising the threshold / cons_frames — can reduce wake rate**: decide whether to enable L1 and how to tune it based on actual usage; if users report the word is hard to wake, lower cons_frames first, then the threshold.
 
 > Verify it yourself: load the baseline and the optimized model side by side, play music or a video — the baseline fires repeatedly, the optimized model stays quiet. **The baseline is for comparison only; use the optimized model in production.** False-trigger optimization (hard negative mining retrain) is production-verified on all seven supported languages.
+
+**False-trigger optimized edition**: once a keyword model is trained, one click starts the optimization — the trained model scans its negative audio corpus, finds the segments it wrongly scores as wake words (hard negatives), and retrains with them. The model learns from its own mistakes; **no user-reported audio is required**, and recall is preserved (−93% to −99% in a single round, table above).
+
+**How to use false-trigger optimization**: after your keyword finishes training, open the Voicute console and follow:
+
+```text
+My Models → open the keyword console → Negative scan → Full retrain → download the optimized (R1) model
+```
+
+The downloaded optimized (R1) model loads exactly like the base model (same `model_info.json` and runtime code — no code changes needed) and runs fully offline as usual.
+
+Once optimization finishes, the console lists this round's candidate models with their false-trigger rate, TTS recall and real-voice recall side by side — listen online or download ONNX / TFLite straight from the row:
+
+![False-trigger optimization console — trained-model comparison (example: Hey Jarvis, −97.3% false triggers, 10/10 real-voice recall)](../screenshot-console-en.png)
+
+> Note: the console's "false triggers/hour" figures use the platform's internal sampling ruler; the table above uses the delivery ruler (per-file counts on held-out audio). Same models, two rulers — absolute values differ slightly, reduction trends match.
 
 ## ESP32 / TFLite Demo Bundles (optimized single keyword)
 
