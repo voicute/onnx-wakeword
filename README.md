@@ -85,30 +85,9 @@ The isolated `Invoke()` baseline is about 39.5–40.2 ms; the published ~51 ms f
 
 ### Recall
 
-Held-out Azure TTS, 400 samples × varied speed/pitch/volume; sliding-window peak detection:
+**How accurate are Voicute wake words?** Across 20 recently trained keywords (5 languages), held-out Azure TTS recall is **90.3%–100%, mean 98.8%, 20/20 ≥ 90%** (400 samples per keyword × varied speed/pitch/volume, sliding-window peak detection). With 5 user recordings added during training, real-voice recall reaches **90%+** — stable recall across retrains is what makes the false-trigger optimization below safe to ship.
 
-| Keyword | Language | Recall |
-|---------|:-------:|:------:|
-| 你好小娜 (optimized) | ZH | 100% |
-| Hey Jarvis (optimized) | EN | 99.0% |
-| Salut Nova (optimized) | FR | 100% |
-| Apfelstrudel (optimized) | DE | 98.5% |
-| みらい (optimized) | JA | 100% |
-| 小娜 (optimized) | ZH | 98.3% |
-| 豆包豆包 (optimized) | ZH | 100% |
-| Hola Orion (optimized) | ES | 99.3% |
-| हैलो तारक (optimized) | HI | 99.3% |
-| Hey Robot | EN | 100% |
-| サクラ (Sakura) | JA | 100% |
-| Apfelstrudel (base) | DE | 99.4% |
-| Monsieur Sadin | FR | 100% |
-| Croissant | FR | 90.3% |
-
-> "(optimized)" rows are false-trigger optimized models (hard-negative mining retrain, see below); unmarked rows are base demo models.
-
-> Across 20 recently trained keywords (5 languages): recall 90.3%–100%, mean 98.8%, 20/20 ≥ 90%.
-
-> Real-voice recall reaches 90%+ with 5 user recordings added during training.
+Per-demo-model recall numbers: [models/README — Demo model recall](models/README.md#demo-model-recall). The optimized-edition evaluation below is measured on each keyword's delivery holdout corpus.
 
 ### False-trigger optimization
 

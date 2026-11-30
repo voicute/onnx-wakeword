@@ -88,6 +88,33 @@ Current models from [voicute.com](https://www.voicute.com):
 
 > **Voice edition (语音定制版)**: Standard TTS training + weighted real user recordings. Achieves ~17% lower false-trigger rate compared to the standard edition, with more stable recognition for specific user pronunciation patterns.
 
+### Demo model recall
+
+Held-out Azure TTS, 400 samples × varied speed/pitch/volume; sliding-window peak detection:
+
+| Keyword | Language | Recall |
+|---------|:-------:|:------:|
+| 你好小娜 (optimized) | ZH | 100% |
+| Hey Jarvis (optimized) | EN | 99.0% |
+| Salut Nova (optimized) | FR | 100% |
+| Apfelstrudel (optimized) | DE | 98.5% |
+| みらい (optimized) | JA | 100% |
+| 小娜 (optimized) | ZH | 98.3% |
+| 豆包豆包 (optimized) | ZH | 100% |
+| Hola Orion (optimized) | ES | 99.3% |
+| हैलो तारक (optimized) | HI | 99.3% |
+| Hey Robot | EN | 100% |
+| サクラ (Sakura) | JA | 100% |
+| Apfelstrudel (base) | DE | 99.4% |
+| Monsieur Sadin | FR | 100% |
+| Croissant | FR | 90.3% |
+
+> "(optimized)" rows are false-trigger optimized models (hard-negative mining retrain, see below); unmarked rows are base demo models.
+
+> Across 20 recently trained keywords (5 languages): recall 90.3%–100%, mean 98.8%, 20/20 ≥ 90%.
+
+> Real-voice recall reaches 90%+ with 5 user recordings added during training.
+
 ### False-trigger optimization pairs
 
 Before/after model pairs for production keywords in **all seven supported languages**. Each pair is measured on that keyword's own held-out negative corpus (same-language Common Voice read speech + music + household noise/silence, held out from training; corpus length per row), bare model, threshold 0.5, 40ms sliding window, counted per triggered file:
