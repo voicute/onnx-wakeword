@@ -14,30 +14,38 @@ idf_component_register(
 # IDF A/B 41.1 vs 70.7 ms). `idf.py set-target/reconfigure` re-downloads
 # managed_components and wipes them — re-copy on EVERY configure, byte-
 # compared against the canonical copy (marker tests miss stale half-patched
-# files; the 11-26 IDF port shipped exactly such a file). Baseline:
-# esp-tflite-micro 1.4.1, esp-nn 1.4.1 (both pinned in idf_component.yml).
+# files; the 11-26 IDF port shipped exactly such a file).
+# VERSION-GATED: patches are written against esp-tflite-micro 1.4.1 /
+# esp-nn 1.4.1. Any other version keeps the stock file and prints a WARNING
+# (whole-file replacement of an unvalidated version risks compile breaks —
+# e.g. the minimal example's lock resolving esp-nn 1.4.2). Pin matching
+# versions in idf_component.yml; regenerate perf_patches when moving baseline.
 set(_voicute_perf "${CMAKE_CURRENT_LIST_DIR}/perf_patches")
 
-idf_component_get_property(_stm_dir espressif__esp-tflite-micro COMPONENT_DIR)
-set(_stm_file "${_stm_dir}/tensorflow/lite/micro/kernels/esp_nn/depthwise_conv.cc")
-if(EXISTS "${_stm_file}")
-    file(READ "${_stm_file}" _stm_content)
-    file(READ "${_voicute_perf}/depthwise_conv.cc" _stm_want)
-    if(NOT _stm_content STREQUAL _stm_want)
-        file(COPY "${_voicute_perf}/depthwise_conv.cc"
-             DESTINATION "${_stm_dir}/tensorflow/lite/micro/kernels/esp_nn")
-        message(STATUS "[voicute] perf-patch: esp-tflite-micro depthwise_conv.cc re-applied")
+function(_voicute_replay_perf_patch comp want src rel_dir)
+    idf_component_get_property(_dir ${comp} COMPONENT_DIR)
+    set(_file "${_dir}/${rel_dir}/${src}")
+    if(NOT EXISTS "${_file}" OR NOT EXISTS "${_dir}/idf_component.yml")
+        return()
     endif()
-endif()
+    file(READ "${_dir}/idf_component.yml" _yml)
+    # top-level version only (nested dependency "version:" lines start indented)
+    string(REGEX MATCH "(^|\n)version:[ \t]*[\"']?([0-9][0-9.]*)" _m "${_yml}")
+    set(_ver "${CMAKE_MATCH_2}")
+    if(NOT _ver STREQUAL want)
+        message(WARNING "[voicute] perf-patch: ${comp} version ${_ver} != patched baseline ${want}; "
+                "stock file kept (inference ~1.5x slower). Pin ${want} or regenerate perf_patches/.")
+        return()
+    endif()
+    file(READ "${_file}" _cur)
+    file(READ "${_voicute_perf}/${src}" _want_content)
+    if(NOT _cur STREQUAL _want_content)
+        file(COPY "${_voicute_perf}/${src}" DESTINATION "${_dir}/${rel_dir}")
+        message(STATUS "[voicute] perf-patch: ${comp}/${src} re-applied")
+    endif()
+endfunction()
 
-idf_component_get_property(_nn_dir espressif__esp-nn COMPONENT_DIR)
-set(_nn_file "${_nn_dir}/src/convolution/esp_nn_conv_esp32s3.c")
-if(EXISTS "${_nn_file}")
-    file(READ "${_nn_file}" _nn_content)
-    file(READ "${_voicute_perf}/esp_nn_conv_esp32s3.c" _nn_want)
-    if(NOT _nn_content STREQUAL _nn_want)
-        file(COPY "${_voicute_perf}/esp_nn_conv_esp32s3.c"
-             DESTINATION "${_nn_dir}/src/convolution")
-        message(STATUS "[voicute] perf-patch: esp-nn esp_nn_conv_esp32s3.c re-applied")
-    endif()
-endif()
+_voicute_replay_perf_patch(espressif__esp-tflite-micro 1.4.1 depthwise_conv.cc
+    "tensorflow/lite/micro/kernels/esp_nn")
+_voicute_replay_perf_patch(espressif__esp-nn 1.4.1 esp_nn_conv_esp32s3.c
+    "src/convolution")
