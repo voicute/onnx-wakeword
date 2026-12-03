@@ -193,11 +193,11 @@ l5Delta.oninput = () => {
     logStatus('ORT 就绪, 初始化...');
     engine = VoicuteWakeWord.create();
     logStatus('加载模型配置...');
-    const MODEL_ZIP = 'models/hey_limi_v9.3_voice_r4-enhanced.zip';
+    const MODEL_ZIP = 'models/doubaodoubao_clean42_EXP1.zip';
     await engine.load(MODEL_ZIP, 'models/melspectrogram.onnx');
     const models = engine.getModels();
     modelTags.innerHTML = models.map(m => `<span class="tag active">${m.name}</span>`).join('');
-    document.getElementById('modelInfo').textContent = MODEL_ZIP + ' — v9.3 voice r4-enhanced (24K params, 128KB)';
+    document.getElementById('modelInfo').textContent = MODEL_ZIP + ' — 豆包豆包 clean42 EXP-1 实验模型 (v2链, mel_time 150, 51K params)';
     logStatus('模型加载完成: ' + models.map(m=>m.name).join(', '));
 
     btnToggle.disabled = false;

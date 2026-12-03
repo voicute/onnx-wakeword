@@ -1,0 +1,10 @@
+{
+  "model_type": "tcn",
+  "wake_word": "豆包豆包",
+  "model_file": "doubaodoubao_clean42.onnx",
+  "mel_time": 150,
+  "cons_frames": 3,
+  "n_mels": 32,
+  "language": "zh",
+  "_note": "EXP-1 clean v2-chain seed42 experimental model (2026-11-21), not for production"
+}
