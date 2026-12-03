@@ -1,3 +1,6 @@
+/* [voicute-perf-patch esp32s3-seam] keep in sync with patch_espnn_perf.py.
+ * Target: espressif/esp-nn 1.4.1 (DS-TCN 1x1 dual-core seam). Copy back after
+ * any `idf.py set-target/reconfigure` re-downloads managed_components. */
 /*
  * SPDX-FileCopyrightText: 2020-2026 Espressif Systems (Shanghai) CO LTD
  *

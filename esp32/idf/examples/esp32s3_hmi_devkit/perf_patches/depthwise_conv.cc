@@ -1,3 +1,6 @@
+/* [voicute-perf-patch esp32s3-dw] keep in sync with patch_espnn_perf.py.
+ * Target: espressif/esp-tflite-micro 1.4.1 (fast causal dilated dw kernel,
+ * invoke 149.5->97.6ms w1.5 mt150). Re-copy after component re-download. */
 /* Copyright 2017 The TensorFlow Authors. All Rights Reserved.
 
 Licensed under the Apache License, Version 2.0 (the "License");

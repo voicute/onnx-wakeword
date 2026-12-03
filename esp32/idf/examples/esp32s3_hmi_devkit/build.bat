@@ -44,6 +44,16 @@ if %ERRORLEVEL% NEQ 0 (
 echo [Voicute] Patching led_strip component...
 python patch_led_strip.py
 
+REM Must run AFTER set-target/reconfigure: those re-download managed_components
+REM and wipe the esp-nn / esp-tflite-micro perf patches (~1.5x slower Invoke).
+echo [Voicute] Re-applying esp-nn / esp-tflite-micro perf patches...
+python patch_espnn_perf.py
+if %ERRORLEVEL% NEQ 0 (
+    echo [Voicute] perf patch replay FAILED - aborting before slow-path build!
+    pause
+    exit /b 1
+)
+
 echo.
 echo [Voicute] Building...
 echo.
