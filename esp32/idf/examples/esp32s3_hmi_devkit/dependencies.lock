@@ -184,6 +184,6 @@ direct_dependencies:
 - espressif/esp_codec_dev
 - espressif/esp_io_expander_tca95xx_16bit
 - espressif/led_strip
-manifest_hash: 48d888337597808045cf2d6f6a90666c1cfa27c42efac6c5abb7122236b26541
+manifest_hash: 1f938bc667b64e0ec6f211221133c3725b4a12fcef30ea7be29fa08041922f43
 target: esp32s3
 version: 3.0.0

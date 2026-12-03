@@ -97,8 +97,10 @@ in the component stack matter: the dilated depthwise fast kernel and the 1x1
 dual-core seam. With them, `Invoke()` on w1.5/mt150 measures ≈ 97 ms (vs ≈ 150 ms
 on the stock TFLM reference path — the DS-TCN dilation 2/4/8 blocks otherwise fall
 back to the pure reference implementation). `idf.py set-target/reconfigure`
-re-downloads `managed_components/` and silently drops these patches;
-see the note on `patch_espnn_perf.py` below. IDF-line A/B on this same board
+re-downloads `managed_components/` and silently drops these patches — the
+voicute component's CMakeLists re-applies them on every configure (canonical
+copies in `idf/voicute/perf_patches/`, byte-compared; `patch_espnn_perf.py` in
+the examples is a manual fallback). IDF-line A/B on this same board
 (hallo_lumo, w1.0, mel_time=150, 2026-12-03): `Invoke()` ≈ 41 ms with the dw
 fast kernel vs ≈ 71 ms with `-DDW_FAST_DILATED=0`; the 1x1 dual-core seam logs
 `seam FIRE` at boot. The ≈ 76 ms figure above predates these patches.
@@ -109,4 +111,4 @@ fast kernel vs ≈ 71 ms with `-DDW_FAST_DILATED=0`; the 1x1 dual-core seam logs
 - **Enlarge the tensor arena when raising the window length**: `TFLITE_ARENA_SIZE` in `idf/voicute/model_loader.h` defaults to 96 KB (define it before including to override; the bundled 98-frame model uses about 43 KB, w1.5 models need ~80 KB). `KWS_MEL_TIME` in `main/head.h` is configurable (defaults to 98 when undefined); if you raise it (e.g. 200 frames for long wake words), scale the arena accordingly, otherwise model loading fails for lack of memory.
 - **A mel_time mismatch refuses to load**: if the model's input frame count differs from `KWS_MEL_TIME`, startup fails fast with an error — there is no silent fallback. This is intentional, so model/firmware mismatches surface immediately.
 - **Component downloads need the network**: `idf.py set-target` re-solves component versions; `dependencies.lock` pins them for reproducibility. On machines that reach the internet through a system proxy, do not set `no_proxy=*` or clear proxy variables in build scripts — the registry lookup then fails silently ("Component not found" / "no versions match").
-- **Run `patch_led_strip.py` AND `patch_espnn_perf.py` after `set-target`**: set-target re-downloads `managed_components/` and wipes both patches. `build.bat` already does this in the right order; don't skip the step in manual builds. Without `patch_espnn_perf.py` (perf_patches/ esp-nn seam + dw fast kernel) the w1.5 models run ~50% slower but still load fine — the slowdown is easy to mistake for a hardware issue.
+- **Run `patch_led_strip.py` after `set-target`**: set-target re-downloads `managed_components/` and wipes the patch. `build.bat` already does this in the right order; don't skip the step in manual builds. The esp-nn / esp-tflite-micro perf patches (esp-nn seam + dw fast kernel) are replayed automatically by the voicute component's CMakeLists on every configure — without them the w1.5 models run ~50% slower but still load fine, so check the `[voicute] perf-patch` line in the build log if invoke time looks off.

@@ -2,7 +2,7 @@
 ## Published at https://components.espressif.com as `voicute/voicute`:
 ##   dependencies:
 ##     voicute/voicute: "^1.0.0"
-version: "1.0.0"
+version: "1.1.0"
 description: "Offline wake-word / keyword-spotting runtime for ESP32 — INT8 TFLite-Micro inference, mel extraction, optional L1-L5 detection"
 url: "https://github.com/voicute/onnx-wakeword"
 repository: "https://github.com/voicute/onnx-wakeword.git"

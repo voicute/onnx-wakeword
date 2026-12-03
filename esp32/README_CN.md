@@ -90,8 +90,9 @@ ESP32 用 `*_tflite.zip` 包。两份 `head.h` 不能直接一起编译（符号
 **w1.5** 模型（v12.0 导出包）依赖组件栈里两个 voicute 专用内核：空洞 dw 快速内核 +
 1x1 双核接缝。带补丁时 w1.5/mt150 的 `Invoke()` 实测约 97 ms（不带则约 150 ms——
 DS-TCN dilation 2/4/8 块的 depthwise 在 esp-nn 不支持，会整体掉进 TFLM 纯参考实现）。
-`idf.py set-target/reconfigure` 会重新下载 `managed_components/` 并静默抹掉这两个补丁，
-见下方 `patch_espnn_perf.py` 的说明。IDF 线同板 A/B 复验（hallo_lumo，w1.0，
+`idf.py set-target/reconfigure` 会重新下载 `managed_components/` 并静默抹掉这两个补丁——
+voicute 组件的 CMakeLists 每次 configure 自动重放（正身在 `idf/voicute/perf_patches/`，
+字节比对；示例目录的 `patch_espnn_perf.py` 是手工兜底）。IDF 线同板 A/B 复验（hallo_lumo，w1.0，
 mel_time=150，2026-12-03）：dw 快速内核开 `Invoke()` ≈ 41 ms，
 `-DDW_FAST_DILATED=0` 关 ≈ 71 ms；1x1 双核接缝启动时打 `seam FIRE`。
 上面 76 ms 是补丁前的旧数。
@@ -102,4 +103,4 @@ mel_time=150，2026-12-03）：dw 快速内核开 `Invoke()` ≈ 41 ms，
 - **加长词窗口要同步扩 arena**：`idf/voicute/model_loader.h` 的 `TFLITE_ARENA_SIZE` 默认 96 KB（include 前可自定义覆盖），98 帧模型实际占用约 43 KB，w1.5 模型约需 80 KB。`main/head.h` 中的 `KWS_MEL_TIME` 可配置（未定义时默认 98），调大（如长词用到 200 帧）时必须按比例扩大 arena，否则模型加载会因内存不足失败。
 - **mel_time 不匹配即拒绝加载**：模型输入帧数与 `KWS_MEL_TIME` 不一致时启动即报错，没有静默降级路径——这是刻意设计，便于第一时间发现模型与固件版本错配。
 - **组件下载需要网络**：`idf.py set-target` 会重新解析组件版本，`dependencies.lock` 锁定版本保证可复现。若机器通过系统代理上网，不要在构建脚本里设置 `no_proxy=*` 或清空代理环境变量，否则组件注册表解析会静默失败（表现为 "Component not found" / "no versions match"）。
-- **`patch_led_strip.py` 和 `patch_espnn_perf.py` 必须在 `set-target` 之后执行**：set-target 会重新下载 `managed_components/`，把补丁覆盖掉。`build.bat` 已按正确顺序执行，手动操作时不要漏掉这一步。少了 `patch_espnn_perf.py`（perf_patches/ 的 esp-nn 接缝 + dw 快速内核）w1.5 模型会慢约一半，但功能正常——很容易被误判成硬件问题。
+- **`patch_led_strip.py` 必须在 `set-target` 之后执行**：set-target 会重新下载 `managed_components/`，把补丁覆盖掉。`build.bat` 已按正确顺序执行，手动操作时不要漏掉这一步。esp-nn / esp-tflite-micro 的性能补丁由 voicute 组件 CMakeLists 每次 configure 自动重放，无需手工——少了它 w1.5 模型会慢约一半但功能正常，怀疑变慢时看构建日志里的 `[voicute] perf-patch` 行。

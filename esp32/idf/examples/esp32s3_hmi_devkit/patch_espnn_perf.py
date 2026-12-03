@@ -1,5 +1,10 @@
 """Re-apply the ESP32-S3 inference perf patches into managed_components.
 
+PRIMARY mechanism: the voicute component's CMakeLists re-applies both patches
+on every configure (byte-compared against the canonical copies). This script
+is the manual fallback (e.g. after hand-deleting managed_components, or for
+tooling that reads the files without running cmake).
+
 Two upstream component files carry voicute-only optimizations for the
 Causal DS-TCN INT8 model (invoke 149.5 -> 97.6 ms on w1.5/mt150):
 
@@ -8,11 +13,8 @@ Causal DS-TCN INT8 model (invoke 149.5 -> 97.6 ms on w1.5/mt150):
   2. espressif__esp-tflite-micro/tensorflow/lite/micro/kernels/esp_nn/depthwise_conv.cc
      -> fast causal dilated dw kernel, ~35 cyc/elem vs ~3000 reference (fix 2)
 
-`idf.py set-target` / `reconfigure` re-downloads managed_components and
-silently wipes both patches (same trap as patch_led_strip.py). Canonical
-patched copies live in perf_patches/ (committed, not ignored); this script
-copies them back. Run it after any component re-solve, before build.
-Idempotent: already-patched targets are left alone.
+Canonical patched copies live in ../../voicute/perf_patches/ (shipped with
+the component). Idempotent: byte-identical targets are left alone.
 
 Expected component versions: espressif/esp-nn 1.4.1,
 espressif/esp-tflite-micro 1.4.1. Other versions get a loud warning (the
@@ -23,6 +25,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+PERF_DIR = os.path.normpath(os.path.join(HERE, '..', '..', 'voicute', 'perf_patches'))
 
 TARGETS = [
     # (canonical copy, destination under managed_components/, patch marker, expected version)
@@ -55,7 +58,7 @@ def main():
     rc = 0
     for src, dst, marker, want_ver in TARGETS:
         comp_dir = dst.split(os.sep)[0] + os.sep + dst.split(os.sep)[1]
-        src_path = os.path.join('perf_patches', src)
+        src_path = os.path.join(PERF_DIR, src)
         if not os.path.isdir(comp_dir):
             print('[Voicute] perf-patch: %s NOT FOUND - component not downloaded yet.' % comp_dir)
             print('[Voicute]             Run `idf.py set-target esp32s3` first, then re-run this script.')
