@@ -91,7 +91,10 @@ ESP32 用 `*_tflite.zip` 包。两份 `head.h` 不能直接一起编译（符号
 1x1 双核接缝。带补丁时 w1.5/mt150 的 `Invoke()` 实测约 97 ms（不带则约 150 ms——
 DS-TCN dilation 2/4/8 块的 depthwise 在 esp-nn 不支持，会整体掉进 TFLM 纯参考实现）。
 `idf.py set-target/reconfigure` 会重新下载 `managed_components/` 并静默抹掉这两个补丁，
-见下方 `patch_espnn_perf.py` 的说明。
+见下方 `patch_espnn_perf.py` 的说明。IDF 线同板 A/B 复验（hallo_lumo，w1.0，
+mel_time=150，2026-12-03）：dw 快速内核开 `Invoke()` ≈ 41 ms，
+`-DDW_FAST_DILATED=0` 关 ≈ 71 ms；1x1 双核接缝启动时打 `seam FIRE`。
+上面 76 ms 是补丁前的旧数。
 
 ## 注意事项
 

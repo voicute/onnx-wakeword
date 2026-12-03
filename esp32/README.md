@@ -98,7 +98,10 @@ dual-core seam. With them, `Invoke()` on w1.5/mt150 measures ≈ 97 ms (vs ≈ 1
 on the stock TFLM reference path — the DS-TCN dilation 2/4/8 blocks otherwise fall
 back to the pure reference implementation). `idf.py set-target/reconfigure`
 re-downloads `managed_components/` and silently drops these patches;
-see the note on `patch_espnn_perf.py` below.
+see the note on `patch_espnn_perf.py` below. IDF-line A/B on this same board
+(hallo_lumo, w1.0, mel_time=150, 2026-12-03): `Invoke()` ≈ 41 ms with the dw
+fast kernel vs ≈ 71 ms with `-DDW_FAST_DILATED=0`; the 1x1 dual-core seam logs
+`seam FIRE` at boot. The ≈ 76 ms figure above predates these patches.
 
 ## Important notes
 

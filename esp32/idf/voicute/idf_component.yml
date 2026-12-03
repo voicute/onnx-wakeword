@@ -11,4 +11,5 @@ documentation: "https://github.com/voicute/onnx-wakeword/tree/main/esp32/idf/voi
 dependencies:
   espressif/esp-tflite-micro: "1.4.1"    # TFLite runtime; includes ESP-NN Conv2D dispatch fix
   espressif/esp-dsp: "^1.4.0"            # RFFT for mel extraction
-# espressif/esp-nn: ^1.1.0             # OFF - test model first
+  espressif/esp-nn: 1.4.1              # perf seam (1x1 dual-core) — recognizer.cpp needs its header;
+                                       # patch base is 1.4.1, do not let re-solve float up

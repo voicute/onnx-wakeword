@@ -18,6 +18,12 @@ limitations under the License.
 
 #include "tensorflow/lite/micro/kernels/depthwise_conv.h"
 
+// A/B regression switch: -DDW_FAST_DILATED=0 routes dilated dw back to the
+// TFLM reference path (stock behavior) for output comparison.
+#ifndef DW_FAST_DILATED
+#define DW_FAST_DILATED 1
+#endif
+
 #include "tensorflow/lite/c/builtin_op_data.h"
 #include "tensorflow/lite/kernels/internal/portable_tensor_utils.h"
 #include "tensorflow/lite/kernels/internal/reference/depthwiseconv_float.h"
@@ -35,29 +41,11 @@ limitations under the License.
 
 long long dc_total_time = 0;
 
-namespace tflite {
-namespace {
-
-struct NodeData {
-  OpDataConv op_data;
-#if ESP_NN
-  int buffer_idx;
-#endif
-};
-
-void* Init(TfLiteContext* context, const char* buffer,
-                        size_t length) {
-  TFLITE_DCHECK(context->AllocatePersistentBuffer != nullptr);
-  return context->AllocatePersistentBuffer(context, sizeof(NodeData));
-}
-
-#if ESP_NN
-
-// PORTED from voicute arduino (fast causal dilated dw, 2026-11-25):
-// fast causal (H=3,W=1) dilated depthwise for the DS-TCN blocks. The
-// reference path costs ~3000 cycles/element on these tiny tensors (generic
-// 4D index math); this specialized loop does the same arithmetic (same
-// accumulation order, same requant helper) in ~35.
+// PORTED from voicute arduino (fast causal dilated dw, 2026-11-25; rebuilt
+// on stock 1.4.1 base 2026-12-03): fast causal (H=3,W=1) dilated depthwise
+// for the DS-TCN blocks. The reference path costs ~3000 cycles/element on
+// these tiny tensors (generic 4D index math); this specialized loop does the
+// same arithmetic (same accumulation order, same requant helper) in ~35.
 // Layout: NHWC int8, kernel (H=3,W=1), stride (1,1), dilation (1,d), d in 2..8,
 // graph-level causal PAD upstream (dw op padding must be 0).
 //   out[t][c] = requant(bias[c] + sum_k (in[t + k*d][c] + in_off) * w[k][c])
@@ -85,14 +73,23 @@ static void fast_dilated_dw_3x1_s8(
   }
 }
 
-static void EvalQuantizedPerChannelInner(TfLiteContext* context, TfLiteNode* node,
-                                    const TfLiteDepthwiseConvParams& params,
-                                    const NodeData& data,
-                                    const TfLiteEvalTensor* input,
-                                    const TfLiteEvalTensor* filter,
-                                    const TfLiteEvalTensor* bias,
-                                    TfLiteEvalTensor* output);
+namespace tflite {
+namespace {
 
+struct NodeData {
+  OpDataConv op_data;
+#if ESP_NN
+  int buffer_idx;
+#endif
+};
+
+void* Init(TfLiteContext* context, const char* buffer,
+                        size_t length) {
+  TFLITE_DCHECK(context->AllocatePersistentBuffer != nullptr);
+  return context->AllocatePersistentBuffer(context, sizeof(NodeData));
+}
+
+#if ESP_NN
 inline void EvalQuantizedPerChannel(TfLiteContext* context, TfLiteNode* node,
                                     const TfLiteDepthwiseConvParams& params,
                                     const NodeData& data,
@@ -100,17 +97,13 @@ inline void EvalQuantizedPerChannel(TfLiteContext* context, TfLiteNode* node,
                                     const TfLiteEvalTensor* filter,
                                     const TfLiteEvalTensor* bias,
                                     TfLiteEvalTensor* output) {
-  EvalQuantizedPerChannelInner(context, node, params, data, input, filter, bias, output);
-}
+  const int dilation_width_factor = params.dilation_width_factor;
+  const int dilation_height_factor = params.dilation_height_factor;
+  const bool d_ok = (dilation_width_factor == 1 &&
+                     dilation_height_factor >= 2 && dilation_height_factor <= 8);
+  const int d_use = dilation_height_factor;
 
-static void EvalQuantizedPerChannelInner(
-    TfLiteContext* context, TfLiteNode* node,
-    const TfLiteDepthwiseConvParams& params,
-    const NodeData& data,
-    const TfLiteEvalTensor* input,
-    const TfLiteEvalTensor* filter,
-    const TfLiteEvalTensor* bias,
-    TfLiteEvalTensor* output) {
+  if (dilation_width_factor == 1 && dilation_height_factor == 1) {
     // Get parameters.
     RuntimeShape input_shape = tflite::micro::GetTensorShape(input);
     RuntimeShape filter_shape = tflite::micro::GetTensorShape(filter);
@@ -194,7 +187,10 @@ static void EvalQuantizedPerChannelInner(
                                &output_dims, output_data + i_batch * output_size,
                                &conv_params, &quant_data);
     }
-  } else {
+  }
+#if DW_FAST_DILATED
+  else {
+    // dilated (2..8) — fast kernel (d_ok) or reference fallback below
     const RuntimeShape in_sh = tflite::micro::GetTensorShape(input);
     const RuntimeShape filt_sh = tflite::micro::GetTensorShape(filter);
     const int filt_h = filt_sh.Dims(1);
@@ -203,9 +199,7 @@ static void EvalQuantizedPerChannelInner(
     if (filt_h == 3 && filt_w == 1 &&
         data.op_data.padding.width == 0 && data.op_data.padding.height == 0 &&
         params.stride_width == 1 && params.stride_height == 1 &&
-        params.depth_multiplier == 1 &&
-        dilation_width_factor == 1 &&
-        dilation_height_factor >= 2 && dilation_height_factor <= 8) {
+        params.depth_multiplier == 1 && d_ok) {
       const int8_t *in_data = tflite::micro::GetTensorData<int8_t>(input);
       const int8_t *w_data = tflite::micro::GetTensorData<int8_t>(filter);
       const int32_t *b_data = tflite::micro::GetTensorData<int32_t>(bias);
@@ -218,7 +212,7 @@ static void EvalQuantizedPerChannelInner(
           data.op_data.per_channel_output_shift,
           data.op_data.per_channel_output_multiplier,
           data.op_data.output_activation_min,
-          data.op_data.output_activation_max, dilation_height_factor);
+          data.op_data.output_activation_max, d_use);
     } else {
       reference_integer_ops::DepthwiseConvPerChannel(
           DepthwiseConvParamsQuantized(params, data.op_data),
@@ -234,6 +228,24 @@ static void EvalQuantizedPerChannelInner(
           tflite::micro::GetTensorData<int8_t>(output));
     }
   }
+#else
+  // DW_FAST_DILATED == 0: dilated dw always on the TFLM reference path
+  // (stock behavior, used for A/B output regression).
+  else {
+    reference_integer_ops::DepthwiseConvPerChannel(
+        DepthwiseConvParamsQuantized(params, data.op_data),
+        data.op_data.per_channel_output_multiplier,
+        data.op_data.per_channel_output_shift,
+        tflite::micro::GetTensorShape(input),
+        tflite::micro::GetTensorData<int8_t>(input),
+        tflite::micro::GetTensorShape(filter),
+        tflite::micro::GetTensorData<int8_t>(filter),
+        tflite::micro::GetTensorShape(bias),
+        tflite::micro::GetTensorData<int32_t>(bias),
+        tflite::micro::GetTensorShape(output),
+        tflite::micro::GetTensorData<int8_t>(output));
+  }
+#endif
 }
 #endif
 

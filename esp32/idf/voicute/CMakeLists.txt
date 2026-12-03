@@ -5,5 +5,5 @@ idf_component_register(
         "mel_extractor.c"
         "detect_logic.c"
     INCLUDE_DIRS "."
-    REQUIRES spiffs esp_timer espressif__esp-tflite-micro espressif__esp-dsp
+    REQUIRES spiffs esp_timer espressif__esp-tflite-micro espressif__esp-nn espressif__esp-dsp
 )

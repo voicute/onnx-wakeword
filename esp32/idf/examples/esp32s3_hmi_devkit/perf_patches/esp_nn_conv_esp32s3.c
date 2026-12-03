@@ -61,6 +61,7 @@
 #include "../common/esp_nn_filter_sum_esp32s3.h"
 #include "esp_nn_conv_1x1_panel_esp32s3.h"
 #include <esp_nn_multicore.h>
+#include "esp_log.h"
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
@@ -334,6 +335,37 @@ static void conv_1x1_panel_mt_worker(void *p)
             j->filter_data, j->bias, j->out_data, j->out_channels,
             j->out_stride, j->out_offset, j->out_shift, j->out_mult,
             j->activation_min, j->activation_max, j->copy_scratch);
+}
+
+/* Position-split job for the small-filter batched 1x1 path: the worker
+ * computes a tail range of spatial positions straight into the output
+ * tensor while the calling core handles the head range. No staging. */
+typedef struct {
+    const int8_t *input;
+    uint16_t wd;
+    uint16_t ht;
+    uint16_t in_ch;
+    int32_t input_offset;
+    const int8_t *filter_data;
+    const int32_t *bias;
+    int8_t *out_data;
+    uint16_t out_ch;
+    int32_t out_offset;
+    const int32_t *out_shift;
+    const int32_t *out_mult;
+    int32_t activation_min;
+    int32_t activation_max;
+    void *scratch;
+} conv_1x1_batched_mt_job_t;
+
+static void conv_1x1_batched_mt_worker(void *p)
+{
+    const conv_1x1_batched_mt_job_t *j = (const conv_1x1_batched_mt_job_t *)p;
+    esp_nn_conv_s8_mult8_1x1_batched_tail(
+            j->input, j->wd, j->ht, j->in_ch, j->input_offset,
+            j->filter_data, j->bias, j->out_data, j->out_ch, j->out_offset,
+            j->out_shift, j->out_mult, j->activation_min, j->activation_max,
+            j->scratch);
 }
 #endif /* ESP_NN_DUAL_CORE_SUPPORTED */
 

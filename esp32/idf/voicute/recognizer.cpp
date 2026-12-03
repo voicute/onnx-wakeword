@@ -33,7 +33,7 @@ static int   prob_idx[MAX_WAKE_WORDS];
 
 // ---- Init ----
 #include "esp_heap_caps.h"
-#include <espnn/esp_nn_multicore.h>
+#include <esp_nn_multicore.h>   // esp-nn component header (arduino line uses src/espnn/ path)
 
 void recognizer_start(const recognizer_config_t *cfg) {
     g_cfg = *cfg;
