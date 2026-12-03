@@ -104,6 +104,13 @@ inline void EvalQuantizedPerChannel(TfLiteContext* context, TfLiteNode* node,
 }
 
 static void EvalQuantizedPerChannelInner(
+    TfLiteContext* context, TfLiteNode* node,
+    const TfLiteDepthwiseConvParams& params,
+    const NodeData& data,
+    const TfLiteEvalTensor* input,
+    const TfLiteEvalTensor* filter,
+    const TfLiteEvalTensor* bias,
+    TfLiteEvalTensor* output) {
     // Get parameters.
     RuntimeShape input_shape = tflite::micro::GetTensorShape(input);
     RuntimeShape filter_shape = tflite::micro::GetTensorShape(filter);

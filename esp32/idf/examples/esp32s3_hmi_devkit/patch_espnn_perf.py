@@ -66,12 +66,17 @@ def main():
             print('[Voicute] perf-patch: WARNING %s version %s != expected %s - file is copied'
                   % (comp_dir, ver, want_ver))
             print('[Voicute]             wholesale; verify it still compiles (perf may regress).')
-        with open(dst, 'r', encoding='utf-8', errors='replace') as f:
-            if marker in f.read():
-                print('[Voicute] perf-patch: %s already patched, skipped' % dst)
-                continue
+        # Byte-compare against the canonical copy: identical -> skip. Anything
+        # else (stock re-download, stale half-patched file) -> overwrite.
         with open(src_path, 'r', encoding='utf-8') as f:
             data = f.read()
+        try:
+            with open(dst, 'r', encoding='utf-8') as f:
+                if f.read() == data:
+                    print('[Voicute] perf-patch: %s up to date, skipped' % dst)
+                    continue
+        except OSError:
+            pass
         with open(dst, 'w', encoding='utf-8', newline='\n') as f:
             f.write(data)
         print('[Voicute] perf-patch: applied %s -> %s' % (src, dst))
