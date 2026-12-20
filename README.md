@@ -102,6 +102,11 @@ Per-demo-model recall numbers: [models/README — Demo model recall](models/READ
 | みらい (v12) | 28.4h | 85.2 | 6.0 | −92.9% | **3.3 / 1.7** | 100% → 100% | 100 / 96.5 |
 | Hola Orion (v12) | 37.1h | 237.3 | 4.3 | −98.2% | **2.4 / 1.1** | 99.8% → 99.8% | 100 / 99.3 |
 | हैलो तारक (v12) | 34.8h | 114.0 | 4.3 | −96.3% | **2.3 / 1.4** | 100% → 99.8% | 100 / 100 |
+| Oi Luana (v12) | 27.3h | 132.5 | 5.7 | −95.7% | — | 100% → 99.2% | — |
+| Привет Луна (v12) | 29.4h | 153.0 | 7.6 | −95.0% | — | 96.2% → 99.5% | — |
+| Ciao Luna (v12) | 34.6h | 75.2 | 0.8 | −98.9% | — | 100% → 100% | — |
+
+> Note: Oi Luana (Portuguese) / Привет Луна (Russian) / Ciao Luna (Italian) are the newly added languages; the +L1 on-device threshold-stack numbers are pending measurement.
 
 > Numbers above are measured on **keyword-specific held-out corpora** (same-language Common Voice read speech + music + noise/silence, held out from training) — deliberately realistic mixtures, close to **worst case**. On clean public read speech (AISHELL-1, 5000-clip sample; legacy measurement on the previous-generation 你好小娜) the optimized model drops to **0.8 triggers/hour** (baseline: 35.5).
 
