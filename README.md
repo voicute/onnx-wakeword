@@ -359,8 +359,6 @@ onnx-wakeword/
 
 ## Version
 
-**v12.1 (2026-12)** — Added Portuguese, Russian, and Italian demo models: wake-word pairs (Oi Luana / Привет Луна / Ciao Luna, R1-optimized) and four-command light-control packs (baseline R0). Demo models now cover 10 languages.
-
 **v12.0 (2026-11)** — Wider w1.5 backbone across the full training pipeline; per-task voice selection; 5-draw lottery + triple-gate delivery. All seven demo pairs retrained (−93% to −99% false triggers, recall within ≤1.5 pp).
 
 **v10.0 (2026-09)** — Adaptive recognition window for long wake words, +35% speaking-rate coverage.
