@@ -1,0 +1,12 @@
+{
+  "model_type": "multi_keyword",
+  "keywords": [
+    "Oi Luana"
+  ],
+  "model_file": "oiluana_r1.onnx",
+  "mel_time": 150,
+  "cons_frames": 3,
+  "n_mels": 32,
+  "language": "pt",
+  "note": "European Portuguese wake word. Trained v12.0 (Causal DS-TCN w1.5, MultiProto), R1 mined on CV 26.0 pt pool: recall 99.2%, 5.67 FA/h (29.4h holdout)."
+}

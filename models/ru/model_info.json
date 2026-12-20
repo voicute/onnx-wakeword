@@ -1,0 +1,12 @@
+{
+  "model_type": "multi_keyword",
+  "keywords": [
+    "Привет Луна"
+  ],
+  "model_file": "privetluna_r1.onnx",
+  "mel_time": 200,
+  "cons_frames": 3,
+  "n_mels": 32,
+  "language": "ru",
+  "note": "Russian wake word. Trained v12.0, R1 mined on CV 26.0 ru pool: recall 99.5%, 7.60 FA/h (29.4h holdout)."
+}

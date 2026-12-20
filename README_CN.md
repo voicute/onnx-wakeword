@@ -22,7 +22,7 @@
 - 提供 Python、Web、Android 的 ONNX 推理实现，以及针对 **ESP32-S3** 优化的 INT8 TFLite 推理实现
 - 覆盖浏览器、桌面（Linux / Windows / macOS）、树莓派、Android、ESP32、Home Assistant
 - **推理 100% 本地完成，不上传音频**，无 API 调用、无遥测
-- `models/` 内置 7 种语言演示模型，零成本跑通全流程
+- `models/` 内置 10 种语言演示模型，零成本跑通全流程
 
 ## 如何得到一个唤醒词 / 关键词识别模型
 
@@ -33,7 +33,7 @@
 3. *（可选）***一键自动困难负样本挖掘**——训练好的模型自动扫描负样本语料找到误触发段并重训：**误触发 −89%~−99%，召回基本不掉**
 4. **下载 `model.zip`**——在上面任何平台离线加载运行
 
-支持语言：中文 / English / Deutsch / Français / 日本語 / Español / हिन्दी —— 多语言扩展中。下载后无 API 调用、无订阅费；授权与定价见 [voicute.com](https://www.voicute.com/pricing?utm_source=github&utm_medium=readme&utm_content=pricing_cn)。
+支持语言：中文 / English / Deutsch / Français / 日本語 / Español / हिन्दी / Português / Русский / Italiano —— 多语言扩展中。下载后无 API 调用、无订阅费；授权与定价见 [voicute.com](https://www.voicute.com/pricing?utm_source=github&utm_medium=readme&utm_content=pricing_cn)。
 
 ## 性能数据
 
@@ -67,6 +67,11 @@
 | みらい (v12) | 28.4h | 85.2 | 6.0 | −92.9% | **3.3 / 1.7** | 100% → 100% | 100 / 96.5 |
 | Hola Orion (v12) | 37.1h | 237.3 | 4.3 | −98.2% | **2.4 / 1.1** | 99.8% → 99.8% | 100 / 99.3 |
 | हैलो तारक (v12) | 34.8h | 114.0 | 4.3 | −96.3% | **2.3 / 1.4** | 100% → 99.8% | 100 / 100 |
+| Oi Luana (v12) | 27.3h | 132.5 | 5.7 | −95.7% | — | 100% → 99.2% | — |
+| Привет Луна (v12) | 29.4h | 153.0 | 7.6 | −95.0% | — | 96.2% → 99.5% | — |
+| Ciao Luna (v12) | 34.6h | 75.2 | 0.8 | −98.9% | — | 100% → 100% | — |
+
+> 注：Oi Luana（葡萄牙语）/ Привет Луна（俄语）/ Ciao Luna（意大利语）为新增三语，+L1 设备端阈值栈数字待补测。
 
 > 表中数字测于**词标留出语料**（同语言 Common Voice 朗读语音 + 音乐 + 家用噪声/静音，训练留出；每行用该词自己的语料，时长见行内）——刻意贴近真实噪声的**最坏情况**口径。在干净的公开朗读语料 AISHELL-1（5000 条抽样，上一代你好小娜历史测量）上更低：优化版 **0.8 次/小时**（基线 35.5）。
 
@@ -101,9 +106,12 @@
 | みらい | 日语 | `mirai_r0.onnx` | `mirai_r1.onnx` |
 | Hola Orion | 西班牙语 | `Hola Orion_v12.0_basic.zip` | `Hola Orion_v12.0_basic_r1.zip` |
 | हैलो तारक | 印地语 | `हैलो तारक_v12.0_basic.zip` | `हैलो तारक_v12.0_basic_r1.zip` |
+| Oi Luana | 葡萄牙语 | `Oi Luana_v12.0_basic.zip` | `Oi Luana_v12.0_basic_r1.zip` |
+| Привет Луна | 俄语 | `Привет Луна_v12.0_basic.zip` | `Привет Луна_v12.0_basic_r1.zip` |
+| Ciao Luna | 意大利语 | `Ciao Luna_v12.0_basic.zip` | `Ciao Luna_v12.0_basic_r1.zip` |
 
-> 误触发优化已在**全部 7 种支持语言**（中/英/日/法/德/西班牙语/印地语）上完成生产验证；优化流程（负样本扫描 + 全量重训）实测约 40–80 分钟。
-> 单个关键词训练耗时约 30 分钟，目前支持中文、英文、日语、法语、德语、西班牙语、印地语（7 种语言）。
+> 误触发优化已在**全部 10 种支持语言**（中/英/日/法/德/西班牙语/印地语/葡萄牙语/俄语/意大利语）上完成生产验证；优化流程（负样本扫描 + 全量重训）实测约 40–80 分钟。
+> 单个关键词训练耗时约 30 分钟，目前支持中文、英文、日语、法语、德语、西班牙语、印地语、葡萄牙语、俄语、意大利语（10 种语言）。
 
 ## 多关键词模型
 
@@ -134,6 +142,9 @@
 | `models/es/multi_N4_990ee7_v10.0.zip` | Luz roja · Luz azul · Luz verde · Luz blanca |
 | `models/fr/multi_N4_f97a7e_v10.0.zip` | Lumière rouge · Lumière bleue · Lumière verte · Lumière blanche |
 | `models/hi/multi_N4_8a1d43_v10.0.zip` | लाल बत्ती · नीली बत्ती · हरी बत्ती · सफ़ेद बत्ती |
+| `models/pt/multi_N4_3c889a_v12.0.zip` | Luz vermelha · Luz azul · Luz verde · Luz branca |
+| `models/ru/multi_N4_c44d07_v12.0.zip` | Красный свет · Синий свет · Зелёный свет · Белый свет |
+| `models/it/multi_N4_ed9708_v12.0.zip` | Luce rossa · Luce blu · Luce verde · Luce bianca |
 
 > 所有**多关键词演示包均为基础版（R0）模型**，尚未做误触发优化；误触发优化流程（负样本扫描 → 全量重训）**同样支持多关键词模型**，需要时按相同流程即可生成优化版；单关键词的优化版见 `models/<语言>/`（对比模型表）。
 
@@ -319,6 +330,8 @@ docker run -d --name voicute-wakeword --restart unless-stopped --network host \
 > L2/L4 随模型升级（v9.3+）噪声地板已大幅降低，多数场景不需要开启。按实际情况测试后决定。
 
 ## 版本历史
+
+**v12.1 (2026-12)** — 新增葡萄牙语、俄语、意大利语演示模型：唤醒词对（Oi Luana / Привет Луна / Ciao Luna，R1 优化版）与四命令灯控包（基础版 R0）。演示模型覆盖 10 种语言。
 
 **v12.0 (2026-11)** — 全管线切 w1.5 网络扩容；训练音色可选；五签抽签 + 三道门交付。七语言演示对全部重训（误触发降 93%–99%，召回掉幅 ≤1.5pp）。
 

@@ -21,7 +21,7 @@ Designed for keyword models built on a **causal temporal convolutional network (
 - ONNX runtimes for **Python, Web, and Android**, plus an optimized INT8 TFLite runtime for **ESP32-S3**
 - Runs on browser, desktop (Linux / Windows / macOS), Android, ESP32, and Home Assistant (Raspberry Pi uses the same Python path — expected to work, not yet hardware-verified)
 - **100% local inference — no audio is ever uploaded**, no API calls, no telemetry
-- Demo models in `models/` (7 languages) let you test the full pipeline at zero cost
+- Demo models in `models/` (10 languages) let you test the full pipeline at zero cost
 
 ## How to Get a Wake Word / KWS Model
 
@@ -32,7 +32,7 @@ The fastest path is training online at [voicute.com](https://www.voicute.com/?ut
 3. *(Optional)* **One-click auto hard-negative mining** — the trained model finds its own false triggers in a negative corpus and retrains: **−89% to −99% false triggers, recall preserved**
 4. **Download `model.zip`** — load it offline on any platform above
 
-Supported languages: Chinese, English, German, French, Japanese, Spanish, and Hindi — more languages coming. No API calls, no subscription after download; see [voicute.com](https://www.voicute.com/pricing?utm_source=github&utm_medium=readme&utm_content=pricing_en) for licensing.
+Supported languages: Chinese, English, German, French, Japanese, Spanish, Hindi, Portuguese, Russian, and Italian — more languages coming. No API calls, no subscription after download; see [voicute.com](https://www.voicute.com/pricing?utm_source=github&utm_medium=readme&utm_content=pricing_en) for licensing.
 
 ---
 
@@ -52,10 +52,10 @@ Supported languages: Chinese, English, German, French, Japanese, Spanish, and Hi
 
 onnx-wakeword is a two-part system: custom keyword models trained online, then a fully offline runtime.
 
-1. [Train your own keyword](https://www.voicute.com/?utm_source=github&utm_medium=readme&utm_content=train_en) — enter any wake word (Chinese, English, Japanese, French, German, Spanish, or Hindi), platform generates TTS training data and trains the Causal TCN model (~30 min). Download the result.
+1. [Train your own keyword](https://www.voicute.com/?utm_source=github&utm_medium=readme&utm_content=train_en) — enter any wake word (Chinese, English, Japanese, French, German, Spanish, Hindi, Portuguese, Russian, or Italian), platform generates TTS training data and trains the Causal TCN model (~30 min). Download the result.
 2. Download the resulting `model.zip`, load it on any supported platform — browser, desktop, Android, ESP32, Home Assistant.
 
-Your trained model runs completely offline from this point on — no API calls, no monthly fees, no telemetry. **Your audio never leaves your device during inference.** For testing before you generate a custom keyword, run the demo models included in `models/` (中文 / English / Deutsch / Français / Español / हिन्दी) using the same pipeline at zero cost.
+Your trained model runs completely offline from this point on — no API calls, no monthly fees, no telemetry. **Your audio never leaves your device during inference.** For testing before you generate a custom keyword, run the demo models included in `models/` (中文 / English / Deutsch / Français / Español / हिन्दी / Português / Русский / Italiano) using the same pipeline at zero cost.
 
 ---
 
@@ -63,7 +63,7 @@ Your trained model runs completely offline from this point on — no API calls, 
 
 - **Tiny models** — ~50K parameters (v12 w1.5): ~231KB ONNX / ~102KB INT8, fits ESP32-S3 flash
 - **Multi-keyword** — detect 2–10+ keywords with a single model
-- **Multi-language** — Chinese, English, Japanese, French, German, Spanish, and Hindi
+- **Multi-language** — Chinese, English, Japanese, French, German, Spanish, Hindi, Portuguese, Russian, and Italian
 - **5-layer anti-false-trigger** — consecutive frames, peak/background ratio, cooldown, burst detection, energy jump
 - **ZIP packaging** — distribute model + config as a single file
 - **Home Assistant** — native Wyoming protocol service, Docker image, and HA add-on
@@ -134,10 +134,13 @@ Comparison model pairs included in this repo (`models/<lang>/`):
 | みらい | JA | `mirai_r0.onnx` | `mirai_r1.onnx` |
 | Hola Orion | ES | `Hola Orion_v12.0_basic.zip` | `Hola Orion_v12.0_basic_r1.zip` |
 | हैलो तारक | HI | `हैलो तारक_v12.0_basic.zip` | `हैलो तारक_v12.0_basic_r1.zip` |
+| Oi Luana | PT | `Oi Luana_v12.0_basic.zip` | `Oi Luana_v12.0_basic_r1.zip` |
+| Привет Луна | RU | `Привет Луна_v12.0_basic.zip` | `Привет Луна_v12.0_basic_r1.zip` |
+| Ciao Luna | IT | `Ciao Luna_v12.0_basic.zip` | `Ciao Luna_v12.0_basic_r1.zip` |
 
-> False-trigger optimization is production-verified on **all seven supported languages** (Chinese, English, Japanese, French, German, Spanish, Hindi); the optimization flow (negative scan + full retrain) takes ~40–80 minutes in practice.
+> False-trigger optimization is production-verified on **all ten supported languages** (Chinese, English, Japanese, French, German, Spanish, Hindi, Portuguese, Russian, Italian); the optimization flow (negative scan + full retrain) takes ~40–80 minutes in practice.
 
-> Training takes ~30 minutes per keyword. Currently supports Chinese, English, Japanese, French, German, Spanish, and Hindi (7 languages).
+> Training takes ~30 minutes per keyword. Currently supports Chinese, English, Japanese, French, German, Spanish, Hindi, Portuguese, Russian, and Italian (10 languages).
 
 ---
 
@@ -170,6 +173,9 @@ Four light-control commands, one model per language:
 | `models/es/multi_N4_990ee7_v10.0.zip` | Luz roja · Luz azul · Luz verde · Luz blanca |
 | `models/fr/multi_N4_f97a7e_v10.0.zip` | Lumière rouge · Lumière bleue · Lumière verte · Lumière blanche |
 | `models/hi/multi_N4_8a1d43_v10.0.zip` | लाल बत्ती · नीली बत्ती · हरी बत्ती · सफ़ेद बत्ती |
+| `models/pt/multi_N4_3c889a_v12.0.zip` | Luz vermelha · Luz azul · Luz verde · Luz branca |
+| `models/ru/multi_N4_c44d07_v12.0.zip` | Красный свет · Синий свет · Зелёный свет · Белый свет |
+| `models/it/multi_N4_ed9708_v12.0.zip` | Luce rossa · Luce blu · Luce verde · Luce bianca |
 
 > All multi-keyword demo packages are **baseline (R0) models** — they have not gone through the false-trigger optimization flow yet. The optimization flow (negative scan → full retrain) **supports multi-keyword models too**, so an optimized edition of these packages can be generated the same way; single-keyword optimized editions are available in `models/<lang>/` (see the pairs table above).
 
@@ -347,6 +353,8 @@ onnx-wakeword/
 ---
 
 ## Version
+
+**v12.1 (2026-12)** — Added Portuguese, Russian, and Italian demo models: wake-word pairs (Oi Luana / Привет Луна / Ciao Luna, R1-optimized) and four-command light-control packs (baseline R0). Demo models now cover 10 languages.
 
 **v12.0 (2026-11)** — Wider w1.5 backbone across the full training pipeline; per-task voice selection; 5-draw lottery + triple-gate delivery. All seven demo pairs retrained (−93% to −99% false triggers, recall within ≤1.5 pp).
 
