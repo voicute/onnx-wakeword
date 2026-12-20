@@ -102,15 +102,13 @@ Per-demo-model recall numbers: [models/README — Demo model recall](models/READ
 | みらい (v12) | 28.4h | 85.2 | 6.0 | −92.9% | **3.3 / 1.7** | 100% → 100% | 100 / 96.5 |
 | Hola Orion (v12) | 37.1h | 237.3 | 4.3 | −98.2% | **2.4 / 1.1** | 99.8% → 99.8% | 100 / 99.3 |
 | हैलो तारक (v12) | 34.8h | 114.0 | 4.3 | −96.3% | **2.3 / 1.4** | 100% → 99.8% | 100 / 100 |
-| Oi Luana (v12) | 27.3h | 132.5 | 5.7 | −95.7% | — | 100% → 99.2% | — |
-| Привет Луна (v12) | 29.4h | 153.0 | 7.6 | −95.0% | — | 96.2% → 99.5% | — |
-| Ciao Luna (v12) | 34.6h | 75.2 | 0.8 | −98.9% | — | 100% → 100% | — |
-
-> Note: Oi Luana (Portuguese) / Привет Луна (Russian) / Ciao Luna (Italian) are the newly added languages; the +L1 on-device threshold-stack numbers are pending measurement.
+| Oi Luana (v12) | 27.3h | 132.5 | 5.7 | −95.7% | **2.9 / 1.1** | 100% → 99.2% | 99.2 / 99.0 |
+| Привет Луна (v12) | 29.4h | 153.0 | 7.6 | −95.0% | **3.7 / 2.5** | 96.2% → 99.5% | 98.0 / 96.5 |
+| Ciao Luna (v12) | 34.6h | 75.2 | 0.8 | −98.9% | **0.5 / 0.3** | 100% → 100% | 100 / 100 |
 
 > Numbers above are measured on **keyword-specific held-out corpora** (same-language Common Voice read speech + music + noise/silence, held out from training) — deliberately realistic mixtures, close to **worst case**. On clean public read speech (AISHELL-1, 5000-clip sample; legacy measurement on the previous-generation 你好小娜) the optimized model drops to **0.8 triggers/hour** (baseline: 35.5).
 
-> The **Before / After** columns are bare-model numbers (detection layers off). The **+L1** columns replay the same optimized models with the engine's L1 consecutive-frames gate (2-frame gap tolerance) on the identical corpora and identical sliding-window scores — Android/Web engines run L1 always-on, so those numbers are closer to deployed behavior; at cons=3 every pair lands at **≤1.8 triggers/hour**. Recall under L1 is measured with each utterance replayed live-mic-style (2 s lead-in silence + speech + 1 s tail). ⚠️ **Enabling L1 — or raising the threshold / cons_frames — can reduce wake rate** (worst observed: Salut Nova −5.3 pp, みらい −3.5 pp at cons=3; all other keywords ≤1 pp). Pick the operating point that fits your actual usage; both are `model_info.json` config values, no retraining needed.
+> The **Before / After** columns are bare-model numbers (detection layers off). The **+L1** columns replay the same optimized models with the engine's L1 consecutive-frames gate (2-frame gap tolerance) on the identical corpora and identical sliding-window scores — Android/Web engines run L1 always-on, so those numbers are closer to deployed behavior; at cons=3 every pair lands at **≤2.6 triggers/hour**. Recall under L1 is measured with each utterance replayed live-mic-style (2 s lead-in silence + speech + 1 s tail). ⚠️ **Enabling L1 — or raising the threshold / cons_frames — can reduce wake rate** (worst observed: Salut Nova −5.3 pp, みらい −3.5 pp, Привет Луна −3.0 pp at cons=3; all other keywords ≤1 pp). Pick the operating point that fits your actual usage; both are `model_info.json` config values, no retraining needed.
 
 > **False-trigger optimized edition**: once a keyword model is trained, one click starts the optimization — the trained model scans its negative audio corpus, finds the segments it wrongly scores as wake words (hard negatives), and retrains with them. The model learns from its own mistakes; **no user-reported audio is required**, and recall is preserved (−93% to −99% in a single round, table above).
 
