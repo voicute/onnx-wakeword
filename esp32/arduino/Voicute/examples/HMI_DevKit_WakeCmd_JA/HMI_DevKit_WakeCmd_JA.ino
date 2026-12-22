@@ -57,6 +57,18 @@
 Voicute kws;
 I2SClass i2s;
 
+// USB CDC Serial.write BLOCKS once the tinyusb TX FIFO fills and no host is
+// reading the port. The per-100ms stats line then stalls loop(), the core-0
+// feeder overruns its ring, and chunks of audio are lost (observed on the
+// Spanish twin: ovr ~2,000,000 samples after idle minutes with no serial
+// console attached — wake words still fired but command audio arrived
+// truncated). Gate every frequent print: skip unless the FIFO can absorb a
+// full line (~90 bytes). A macro, not a function: the Arduino .ino
+// preprocessor inserts auto-prototypes before the first function definition,
+// and a function here would hoist led_set_mode's prototype above the
+// led_mode_t enum.
+#define cdc_ok() (Serial.availableForWrite() > 128)
+
 // ---- demo models (indices = registration order) ----
 #define IDX_WAKE 0   // mirai        — "みらい"
 #define IDX_CMD  1   // raito_multi  — "赤い/青い/緑の/白いライト"
@@ -129,7 +141,7 @@ static float dispatch_postprocess(const int8_t *out_i8, float out_scale,
         for (int i = 1; i < n; i++)
             if (g_cmd_probs[i] > g_cmd_probs[best]) best = i;
         g_cmd_best = best;
-        if (g_cmd_probs[best] > 0.05f) {
+        if (g_cmd_probs[best] > 0.05f && cdc_ok()) {
             Serial.printf("[cmd]");
             for (int i = 0; i < n; i++) Serial.printf(" p%d=%.3f", i, g_cmd_probs[i]);
             Serial.printf("\n");
@@ -151,7 +163,7 @@ static void leave_cmd(const char *reason, bool led_off) {
     if (led_off) led_set_mode(LED_OFF, 0, 0, 0);
     // else: keep whatever the command handler lit up
     g_wake_guard_until_ms = millis() + WAKE_GUARD_MS;
-    Serial.printf("CMD -> IDLE (%s)\n", reason);
+    if (cdc_ok()) Serial.printf("CMD -> IDLE (%s)\n", reason);
 }
 
 static void onWake(int idx, const char *word, void *user) {
@@ -159,7 +171,7 @@ static void onWake(int idx, const char *word, void *user) {
     if (idx == IDX_WAKE) {
         if (g_state != STATE_IDLE) return;
         if (millis() < g_wake_guard_until_ms) {
-            Serial.println("[wake] guard: ignored right after CMD -> IDLE");
+            if (cdc_ok()) Serial.println("[wake] guard: ignored right after CMD -> IDLE");
             return;
         }
         g_state = STATE_COMMAND;
@@ -169,11 +181,11 @@ static void onWake(int idx, const char *word, void *user) {
         kws.resetSmoothing();
         g_cmd_deadline_ms = millis() + CMD_TIMEOUT_MS;
         led_set_mode(LED_BLINK, 0, 0, 255);
-        Serial.printf("\n>>> WAKE -> CMD mode (Akai/Aoi/Midori/Shiro raito)\n");
+        if (cdc_ok()) Serial.printf("\n>>> WAKE -> CMD mode (Akai/Aoi/Midori/Shiro raito)\n");
     } else if (idx == IDX_CMD) {
         if (g_state != STATE_COMMAND || g_cmd_best < 0) return;
         if (millis() < g_cmd_guard_until_ms) {
-            Serial.println("[cmd] guard: wake-word tail still in window");
+            if (cdc_ok()) Serial.println("[cmd] guard: wake-word tail still in window");
             return;
         }
         int id = g_cmd_best;
@@ -183,8 +195,9 @@ static void onWake(int idx, const char *word, void *user) {
             case 2: led_set_mode(LED_SOLID, 0, 255, 0);     break;  // 緑のライト (green)
             case 3: led_set_mode(LED_SOLID, 255, 255, 255); break;  // 白いライト (white)
         }
-        Serial.printf("\n*** CMD #%d: %s (prob=%.3f) ***\n\n",
-                      id, CMD_NAMES[id], g_cmd_probs[id]);
+        if (cdc_ok())
+            Serial.printf("\n*** CMD #%d: %s (prob=%.3f) ***\n\n",
+                          id, CMD_NAMES[id], g_cmd_probs[id]);
         leave_cmd("matched", false);
     }
 }
@@ -305,7 +318,10 @@ extern void *g_kws_arena;
 extern int   g_kws_arena_psram;
 
 // ESP_LOGx defaults to UART0; route the IDF logger into the USB CDC Serial.
+// Same CDC stall hazard as the stats line: drop runtime IDF logs when no
+// host is draining the port.
 static int log_to_serial(const char *fmt, va_list args) {
+    if (!cdc_ok()) return 0;
     char buf[256];
     vsnprintf(buf, sizeof(buf), fmt, args);
     Serial.print(buf);
@@ -350,14 +366,16 @@ void setup() {
         Serial.println("FATAL: addEmbedded(raito_multi) failed");
         while (true) delay(1000);
     }
-    Serial.printf("models: %d (wake=%d cmd=%d)\n", kws.numModels(), IDX_WAKE, IDX_CMD);
-    Serial.printf("ARENA %p psram=%d free_int=%u largest_int=%u\n",
-                  g_kws_arena, g_kws_arena_psram,
-                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
-                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
-    Serial.printf("MODEL wake %p mod16=%d | cmd %p mod16=%d\n",
-                  mirai_tflite, (int)((uintptr_t)mirai_tflite & 15),
-                  raito_multi_tflite, (int)((uintptr_t)raito_multi_tflite & 15));
+    if (cdc_ok()) {
+        Serial.printf("models: %d (wake=%d cmd=%d)\n", kws.numModels(), IDX_WAKE, IDX_CMD);
+        Serial.printf("ARENA %p psram=%d free_int=%u largest_int=%u\n",
+                      g_kws_arena, g_kws_arena_psram,
+                      (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                      (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+        Serial.printf("MODEL wake %p mod16=%d | cmd %p mod16=%d\n",
+                      mirai_tflite, (int)((uintptr_t)mirai_tflite & 15),
+                      raito_multi_tflite, (int)((uintptr_t)raito_multi_tflite & 15));
+    }
 
     // cmd model only listens after the wake word
     kws.setActive(IDX_CMD, false);
@@ -384,7 +402,7 @@ void setup() {
     // inference window and cannot service the ~90ms I2S DMA buffer itself
     xTaskCreateStaticPinnedToCore(audio_task, "audio", 2048, NULL, 5,
                                   aud_task_stack, &aud_task_tcb, 0);
-    Serial.println("Listening... say Mirai, then Akai/Aoi/Midori/Shiro raito.");
+    if (cdc_ok()) Serial.println("Listening... say Mirai, then Akai/Aoi/Midori/Shiro raito.");
 }
 
 void loop() {
@@ -431,6 +449,8 @@ void loop() {
 
     static uint32_t cnt = 0;
     if (++cnt % 25 == 0) {  // one line per ~100 ms
+        // skip when no serial host is reading — see the cdc_ok() note above
+        if (!cdc_ok()) { sq = 0; return; }
         static uint8_t sec = 0;
         if (++sec >= 10) {  // mel stats once per second
             sec = 0;

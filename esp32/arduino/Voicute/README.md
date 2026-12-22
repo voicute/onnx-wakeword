@@ -85,12 +85,23 @@ void loop() {
 | `Doubaodoubao_Synthetic` | 无麦冒烟测试：合成噪声走全链路，验证模型加载/mel/Invoke/耗时（第一步先跑这个） |
 | `HMI_DevKit_Wake` | **ESP32-S3-HMI-DevKit 板载麦实时唤醒**（ES7210 codec 寄存器级初始化，参数与 IDF demo 一致） |
 | HMI_DevKit_WakeCmd | **唤醒词→命令词两段式 Demo**（hallo_lumo 唤醒 + licht_multi 四色命令词，WS2812 LED 变色，命令窗口 15s，板上实测 rot=1.000 / blau=0.972） |
+| HMI_DevKit_WakeCmd_ES | 同上西语版（"Hola Orion" 唤醒 + "Luz roja/azul/verde/blanca" 四色命令词，2026-12 板上实测） |
+| HMI_DevKit_WakeCmd_JA | 同上日语版（"みらい" 唤醒 + "赤い/青い/緑の/白いライト" 四色命令词） |
 | INMP441_Wake | 外接 I2S 数字麦实时唤醒（INMP441 接线见 sketch 注释） |
 
 > **原生 USB 板卡必读**（ESP32-S3 DevKit 等）：IDE 里把 **USB CDC On Boot**
 > 设为 Enabled，否则 `Serial` 走 UART0 引脚，USB 串口口全程静默
 > （esptool 能通但看不到任何 sketch 输出）。arduino-cli 烧录用
 > `--fqbn "esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc"`。
+>
+> **两段式 WakeCmd 系列（双模型）必须再开 PSRAM**：两个模型各需 128KB
+> tflite arena，仅内部 RAM 会在 `assert(m->arena)` 崩溃重启循环。
+> arduino-cli 加 `PSRAM=opi`（HMI-DevKit 是 Octal PSRAM）：
+> `--fqbn "esp32:esp32:esp32s3:USBMode=hwcdc,CDCOnBoot=cdc,PSRAM=opi"`；
+> IDE 里 Tools → PSRAM → OPI PSRAM。
+>
+> 所有 HMI sketch 的周期性串口日志已做 CDC 闸门（无人读串口时跳过打印），
+> 录视频不开串口监视器也不会阻塞推理丢音频。
 
 ## 性能参考
 

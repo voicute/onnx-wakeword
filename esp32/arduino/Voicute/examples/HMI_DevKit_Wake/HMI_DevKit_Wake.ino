@@ -42,9 +42,20 @@ extern int   g_mel_dbg_floor_pct;
 extern void *g_kws_arena;
 extern int   g_kws_arena_psram;
 
+// USB CDC Serial.write BLOCKS once the tinyusb TX FIFO fills and no host is
+// reading the port. The per-100ms stats line then stalls loop(), the core-0
+// feeder overruns its ring, and chunks of audio are lost (observed on the
+// WakeCmd_ES twin: ovr ~2,000,000 samples after idle minutes with no serial
+// console attached). Gate every frequent print: skip unless the FIFO can
+// absorb a full line (~90 bytes). A macro, not a function: the Arduino .ino
+// preprocessor inserts auto-prototypes before the first function definition.
+#define cdc_ok() (Serial.availableForWrite() > 128)
+
 // ESP_LOGx defaults to UART0; route the IDF logger into the USB CDC Serial
 // so the library's VOICUTE_DBG diagnostics are visible on the USB port.
+// Same CDC stall hazard: drop runtime IDF logs when no host is draining it.
 static int log_to_serial(const char *fmt, va_list args) {
+    if (!cdc_ok()) return 0;
     char buf[256];
     vsnprintf(buf, sizeof(buf), fmt, args);
     Serial.print(buf);
@@ -186,8 +197,9 @@ static void audio_task(void *arg) {
 }
 
 void onWake(int idx, const char* word, void* user) {
-    Serial.printf("\n>>> WAKE [%d] %s (prob=%.3f) <<<\n\n",
-                  idx, word, kws.lastProb());
+    if (cdc_ok())
+        Serial.printf("\n>>> WAKE [%d] %s (prob=%.3f) <<<\n\n",
+                      idx, word, kws.lastProb());
 }
 
 void setup() {
@@ -212,12 +224,14 @@ void setup() {
     if (!kws.beginEmbedded(doubaodoubao_tflite, DOUBAO_MODEL_LEN, "doubaodoubao")) {
         while (true) delay(1000);
     }
-    Serial.printf("ARENA %p psram=%d free_int=%u largest_int=%u\n",
-                  g_kws_arena, g_kws_arena_psram,
-                  (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
-                  (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
-    Serial.printf("MODEL %p mod16=%d\n", doubaodoubao_tflite,
-                  (int)((uintptr_t)doubaodoubao_tflite & 15));
+    if (cdc_ok()) {
+        Serial.printf("ARENA %p psram=%d free_int=%u largest_int=%u\n",
+                      g_kws_arena, g_kws_arena_psram,
+                      (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+                      (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL));
+        Serial.printf("MODEL %p mod16=%d\n", doubaodoubao_tflite,
+                      (int)((uintptr_t)doubaodoubao_tflite & 15));
+    }
 
     // SELFTEST: replay the clean TTS wav through the engine before any
     // audio task / codec exists. PEAK ~0.99 = Invoke+mel healthy; PEAK
@@ -258,7 +272,7 @@ void setup() {
     xTaskCreateStaticPinnedToCore(audio_task, "audio", 2048, NULL, 5,
                                   aud_task_stack, &aud_task_tcb, 0);
     kws.onWake(onWake);
-    Serial.println("Listening... say the wake word.");
+    if (cdc_ok()) Serial.println("Listening... say the wake word.");
 }
 
 void loop() {
@@ -314,6 +328,8 @@ void loop() {
 
     static uint32_t cnt = 0;
     if (++cnt % 25 == 0) {  // one line per ~100 ms
+        // skip when no serial host is reading — see the cdc_ok() note above
+        if (!cdc_ok()) { sq = 0; return; }
         static uint8_t sec = 0;
         if (++sec >= 10) {  // mel stats once per second
             sec = 0;
