@@ -1,16 +1,25 @@
-# onnx-wakeword — Offline Wake Word & Keyword Spotting Inference Engine
+# onnx-wakeword — Trainable Offline Voice Control: Wake Word + Command Words
 
-![Enter a keyword, get an offline wake-word model — Voicute](og-image-en.png)
+![Enter a keyword, get an offline voice-control model — Voicute](og-image-en.png)
 
 [中文文档](README_CN.md)
 
-`KWS` · `Keyword Spotting` · `Wake Word` · `Custom Wake Word` · `ONNX` · `ESP32` · `Android` · `Home Assistant` · `Wyoming` · `Offline` · `Privacy-First` · `Open Source`
+`KWS` · `Keyword Spotting` · `Wake Word` · `Custom Wake Word` · `Custom Voice Commands` · `Custom Keyword Spotting` · `Voice Control` · `Command Recognition` · `ONNX` · `ESP32` · `Android` · `Home Assistant` · `Wyoming` · `Offline` · `Privacy-First` · `Open Source`
 
-> **100% offline · No audio upload · ~102KB INT8 model · ESP32 / Android / Python / Web**
+> **100% offline · No audio upload · Train in 10 languages · ~102KB INT8 model · ESP32 / Android / Python / Web**
 
-## onnx-wakeword is an open-source, fully offline inference engine for wake-word detection and keyword spotting (KWS)
+## onnx-wakeword is an open-source, fully offline voice-control engine — a trainable wake word plus your own command words
 
-The complete runtime path — audio preprocessing, Mel feature extraction, model execution, matched-head evaluation, and wake-word detection logic:
+A complete voice interface is **two stages**, and this repo covers both with one pipeline:
+
+```text
+① Wake word  "Hola Orion"        →  device wakes, listens for commands
+② Commands   "Luz roja / azul…"  →  one model, N command words, each fires its own action
+```
+
+Both stages are **keyword models you define**: a wake phrase, device controls ("声音大一点", "Licht aus"), media commands ("下一首"), light colors — any words, any language, trained from text + TTS in ~30 minutes.
+
+The complete runtime path — audio preprocessing, Mel feature extraction, model execution, matched-head evaluation, and detection logic:
 
 ```text
 Audio → Mel features → Keyword TCN model → Matched classification/prototype head → Detection logic → Result
@@ -21,13 +30,14 @@ Designed for keyword models built on a **causal temporal convolutional network (
 - ONNX runtimes for **Python, Web, and Android**, plus an optimized INT8 TFLite runtime for **ESP32-S3**
 - Runs on browser, desktop (Linux / Windows / macOS), Android, ESP32, and Home Assistant (Raspberry Pi uses the same Python path — expected to work, not yet hardware-verified)
 - **100% local inference — no audio is ever uploaded**, no API calls, no telemetry
-- Demo models in `models/` (10 languages) let you test the full pipeline at zero cost
+- Demo models in `models/` (10 languages — wake words, multi wake-word variants, and command-word packs) let you test the full pipeline at zero cost
+- **Working wake + command demos on real hardware**: ESP32-S3 drives an LED by voice — "Hola Orion" → "Luz roja/azul/verde/blanca" ([Spanish](esp32/arduino/Voicute/examples/HMI_DevKit_WakeCmd_ES/)), "Oi Luana" → "Luz vermelha/azul/verde/branca" ([Portuguese](esp32/arduino/Voicute/examples/HMI_DevKit_WakeCmd_PT/)), "みらい" → "赤い/青い/緑の/白いライト" ([Japanese](esp32/arduino/Voicute/examples/HMI_DevKit_WakeCmd_JA/)), "Hallo Lumo" → "Licht rot/blau/grün/weiß" ([German](esp32/arduino/Voicute/examples/HMI_DevKit_WakeCmd/))
 
-## How to Get a Wake Word / KWS Model
+## How to Get a Wake Word / Command-Word Model
 
 The fastest path is training online at [voicute.com](https://www.voicute.com/?utm_source=github&utm_medium=readme&utm_content=readme_en):
 
-1. **Enter one or more keywords** — training data is generated with TTS, **no recordings required** (~30 min per keyword); you get a single-keyword or multi-keyword model
+1. **Enter one or more keywords** — a wake phrase, command words, or both; training data is generated with TTS, **no recordings required** (~30 min per keyword); you get a single-keyword or multi-keyword model
 2. *(Optional)* **Upload a few real recordings** — improves generalization to real speakers
 3. *(Optional)* **One-click auto hard-negative mining** — the trained model finds its own false triggers in a negative corpus and retrains: **−89% to −99% false triggers, recall preserved**
 4. **Download `model.zip`** — load it offline on any platform above

@@ -1,15 +1,24 @@
-# onnx-wakeword — 离线唤醒词与关键词推理引擎
+# onnx-wakeword — 可训练的离线语音控制引擎：唤醒词 + 命令词
 
-![输入关键词，约 30 分钟拿到离线唤醒词模型 — 听词 Voicute](og-image.png)
+![输入关键词，约 30 分钟拿到离线语音控制模型 — 听词 Voicute](og-image.png)
 
 
-`KWS` · `关键词识别` · `唤醒词` · `语音唤醒` · `自定义唤醒词` · `离线语音识别` · `隐私优先` · `不上传音频` · `Keyword Spotting` · `Wake Word` · `ONNX` · `端侧推理` · `ESP32` · `Android` · `Home Assistant` · `Wyoming` · `开源`
+`KWS` · `关键词识别` · `唤醒词` · `语音唤醒` · `自定义唤醒词` · `自定义命令词` · `语音控制` · `离线语音识别` · `隐私优先` · `不上传音频` · `Keyword Spotting` · `Wake Word` · `Custom Voice Commands` · `ONNX` · `端侧推理` · `ESP32` · `Android` · `Home Assistant` · `Wyoming` · `开源`
 
-> **离线运行 · 不上传音频 · INT8 模型约 102KB · ESP32/Android/Python/Web 全平台**
+> **离线运行 · 不上传音频 · 10 国语言可训练 · INT8 模型约 102KB · ESP32/Android/Python/Web 全平台**
 
 [:us: English](README.md)
 
-## onnx-wakeword 是一个开源、完全离线的唤醒词与关键词检测（KWS）推理引擎
+## onnx-wakeword 是一个开源、完全离线的语音控制引擎——可训练的唤醒词 + 自定义命令词
+
+完整的语音交互是**两段式**的，本仓库用同一套管线覆盖两段：
+
+```text
+① 唤醒词  "你好小娜"               →  设备唤醒，进入命令监听
+② 命令词  "声音大一点 / 下一首…"    →  一个模型 N 个命令词，各自触发对应动作
+```
+
+两段的词都**由你自己定义**：唤醒短语、设备控制（"Licht aus"、"声音小一点"）、媒体命令（"下一首"）、灯光颜色——任何词、10 种语言，文本 + TTS 约 30 分钟训练完成。
 
 提供完整运行时——音频预处理、Mel 特征提取、模型执行、配套分类头计算、唤醒判定：
 
@@ -22,13 +31,14 @@
 - 提供 Python、Web、Android 的 ONNX 推理实现，以及针对 **ESP32-S3** 优化的 INT8 TFLite 推理实现
 - 覆盖浏览器、桌面（Linux / Windows / macOS）、树莓派、Android、ESP32、Home Assistant
 - **推理 100% 本地完成，不上传音频**，无 API 调用、无遥测
-- `models/` 内置 10 种语言演示模型，零成本跑通全流程
+- `models/` 内置 10 种语言演示模型（唤醒词、同词多说法变体、命令词包），零成本跑通全流程
+- **真机上的唤醒 + 命令两段式 demo**：ESP32-S3 用语音控制 LED——"Hola Orion" → "Luz roja/azul/verde/blanca"（[西班牙语](esp32/arduino/Voicute/examples/HMI_DevKit_WakeCmd_ES/)）、"Oi Luana" → "Luz vermelha/azul/verde/branca"（[葡萄牙语](esp32/arduino/Voicute/examples/HMI_DevKit_WakeCmd_PT/)）、"みらい" → "赤い/青い/緑の/白いライト"（[日语](esp32/arduino/Voicute/examples/HMI_DevKit_WakeCmd_JA/)）、"Hallo Lumo" → "Licht rot/blau/grün/weiß"（[德语](esp32/arduino/Voicute/examples/HMI_DevKit_WakeCmd/)）
 
-## 如何得到一个唤醒词 / 关键词识别模型
+## 如何得到一个唤醒词 / 命令词模型
 
 最快的方式是在 [voicute.com](https://www.voicute.com/?utm_source=github&utm_medium=readme&utm_content=readme_cn) 在线训练：
 
-1. **输入一个或多个关键词**——训练数据全部由 TTS 生成，**无需上传任何录音**（约 30 分钟/词），得到单关键词或多关键词模型
+1. **输入一个或多个关键词**——唤醒短语、命令词或两者一起；训练数据全部由 TTS 生成，**无需上传任何录音**（约 30 分钟/词），得到单关键词或多关键词模型
 2. *（可选）***上传少量真人录音**——改善模型对真人说话的泛化
 3. *（可选）***一键自动困难负样本挖掘**——训练好的模型自动扫描负样本语料找到误触发段并重训：**误触发 −89%~−99%，召回基本不掉**
 4. **下载 `model.zip`**——在上面任何平台离线加载运行
